@@ -17,3 +17,17 @@ Rules:
 - If graphify-out/wiki/index.md exists, use it for broad navigation instead of raw source browsing.
 - Read graphify-out/GRAPH_REPORT.md only for broad architecture review or when query/path/explain do not surface enough context.
 - After modifying code, run `graphify update .` to keep the graph current (AST-only, no API cost).
+
+## On-demand rules (path-scoped, outside the 150k always-on budget)
+
+Some rule detail lives in `.claude/rules/` files with `paths:` frontmatter. Claude Code loads them only when a matching file is read or edited, so they do not count toward the instruction limit. **When a task of the kind below starts, read the file first, even before any matching file is opened.** Never move a behaviour rule (no em dashes, citation format, authorship, save-before-read, secrets, agent cap) into a path-scoped file: those must stay always-on. Mirrors the project-veritas split of 2026-10-14.
+
+| Task | Read first |
+|---|---|
+| Large data files, chunked or atomic edits | `file-io-detail.md` |
+| PDF, Office or image extraction | `file-conversion-non-text.md` |
+| Docker, CI, Terraform, Kubernetes, dependency or pre-commit changes | `gitops-hardening.md` |
+| Creating or restructuring a code project | `software-directory-structure-detail.md` |
+| Any `.drawio` work | `diagram-drawio.md` |
+
+Originals from before this split: `.claude/rule-backups-2026-10-14-instruction-budget-split/`.

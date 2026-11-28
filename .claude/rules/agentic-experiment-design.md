@@ -172,6 +172,21 @@ only as a note; (2) the skill; (3) this rule in all eight mirrored repos. Dan re
     grows). Each label is met, partial or not met, with its evidence. Audit our own claim with the four labels before it
     enters a paper. An LLM may order the audit queue, never decide it (rule 33).
 
+## Plan check, rehearsal and approval gate (2026-11-10, Dan; from a dynamic-workflow write-up, Khan, Level Up Coding, 19 Oct 2026, a blog: indicative only, not citable)
+
+38. **Gate any executable plan before it spends.** Applies to every planner whose output is run (lead-written plans, agent
+    action lists in the data-operations pipeline). (a) **Check:** a whitelist of rules, each forbidding one thing (length,
+    names outside the offered kit, forbidden syntax, no result assigned); a refusal returns a reason the model can act on,
+    at most two repairs, each counted. It guards against our own planner's mistakes and is not a security boundary.
+    (b) **Rehearse:** run the plan once on a free stand-in model at real prices with a time limit, and with the same budget
+    value the real run will see; calibrate the stand-in on one real run and report the estimate error. (c) **Approve:** a
+    policy (cost limit and share of budget) written in the pre-registration before any plan is priced; above it a person
+    decides. (d) **One budget meter:** every worker reserves a call's price before the call and settles after; at the cap it
+    waits for a person. (e) **Answer ledger:** replies stored under a fingerprint of question and sample index; a repeat is
+    free; in replay mode a miss is a typed harness error and never reaches the network. A lead-written plan is always paired
+    with a fixed plan at equal cost and with a fixed plan told to repeat its rounds. Verifiers (skeptics) are conditions with
+    a pre-registered precision gain and recall cost. Detail: design document §12c.
+
 ## Terminology (2026-10-13, Dan)
 
 Do not call a variant of an experiment an "arm". Use "condition" and name the type: **querying condition** (how questions are

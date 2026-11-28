@@ -742,3 +742,436 @@ duplicated here: provider-by-provider reasoning capture, one OTel-GenAI-named ev
 and an ordered roadmap for turning Symphysis into a condition x model x dataset x seed test bench.
 Reuses the existing Langfuse, AgentSight, OpenAI Evals and AutoHarness reviews; adds Inspect AI as
 the main design reference (not a dependency).
+
+
+## Update, 2026-10-03 (25-link batch: RRSI, Laya, self_driving_data_analyst, TokenJam, SkillOpt, OpenShell, LitReviewKit, oxilite, moduletto, formal-web, tauri-plugin-webrtc, qrtc, tchap-desktop PR 263, vLLM Semantic Router, magpie, Caliper, scientific-agents, cpu-performance-engineering, Magnitude, Context Language Models, conduit, jevgrep, FluxServe, OpenHuman, human-review)
+
+Scope: only the 25 reviews of this batch were rechecked for this file (each is `product-review-<name>-oct2026.md` in `project-veritas/docs/research/Work-in-progress/reviews/`). No subagents used. Older reviews not yet mined are tracked separately.
+
+- **Test the agent library with a skill-evaluation harness.** Caliper (`product-review-caliper-edonadei-oct2026.md` §9) runs a skill with and without itself and scores *activation* (which skill the agent chose) separately from task success. The Agent Library's cards are skill-like, and the orchestrator's agent choice maps to its `activates:` check. Cheap test: does the orchestrator pick the intended agent for a labelled prompt set. Cost estimate before running. | MEDIUM |
+- **Include a minimal-card arm in the test bench.** The five-condition design in the scientific-agents paper (minimal baseline, role sentence, generic guide, mismatched profile, matched profile; `product-review-scientific-agents-kdense-oct2026.md` §5 and §8) found no accuracy gain from long persona files and a 2 to 4.5 times cost rise, on one model. Do not assume the persona cards help elicitation; test them against a one-line card. | HIGH |
+- **Tune agent prompts only with a gated loop.** SkillOpt's validation-gated bounded edits and RRSI's noise band and cost rule (`product-review-skillopt-microsoft-oct2026.md` §9, `product-review-rrsi-google-research-oct2026.md` §9) are the safe way to tune survey-screening prompts against labelled include/exclude data; keep a sealed held-out set. | MEDIUM |
+- **Cheap calibrated screener ahead of the LLM panel.** Laya-style decision models give a calibrated probability and an abstention bucket for include/exclude screening; measure against TF-IDF and the LLM before adopting (`product-review-laya-nandhakishorm-oct2026.md` §9). | MEDIUM |
+- **Search-record schema.** LitReviewKit's per-query log plus protocol JSON is a good minimum for a PRISMA-style record (query, source, inspected, retrieved, status, date); re-implement in our own code, since the upstream has no licence (`product-review-litreviewkit-oct2026.md` §9). | MEDIUM |
+- **Provider router and cache.** Benchmark the provider-qualified router against vLLM Semantic Router's eligibility-first routing and category-aware cache for repeated survey prompts (`product-review-vllm-semantic-router-oct2026.md` §8). | LOW |
+- **Uniform cost column.** TokenJam's OTel GenAI spans and pricing table would give the test bench one cost column across local and cloud tiers (`product-review-tokenjam-oct2026.md` §9). Do not point it at private session logs without Dan's decision. | LOW |
+- **Sandbox model-generated analysis.** Run the Python analysis tool inside a deny-by-default sandbox instead of in-process (`product-review-openshell-nvidia-oct2026.md` §9); the self_driving_data_analyst review documents why a builtins whitelist is a weak sandbox. | MEDIUM |
+- **Agent cards in oxilite.** `did:key` cards and VCs stored in a SQLite RDF store give queryable agent provenance with no server (`product-review-oxilite-oct2026.md` §9); ties to the planned `did_key.py` and `agent_card.py` extraction. | LOW |
+- **Config snapshots.** magpie's named profiles (snapshot and restore all agent settings) map to saving an experiment's complete agent configuration; take the idea only (`product-review-magpie-yetone-oct2026.md` §9). | LOW |
+- **Review UI for HTML reports.** human-review gives anchored comments on generated HTML or Markdown reports (`product-review-human-review-petergyang-oct2026.md` §6); read its setup code before use. | LOW |
+- **Grounded outputs.** jevgrep's "evidence with line references, retrieved text is data" contract is a citation-grounding pattern for survey agents (`product-review-jevgrep-dzhng-oct2026.md` §8). | LOW |
+
+No fit from conduit, FluxServe, cpu-performance-engineering, formal-web, the CrabNebula crypto repos, OpenHuman beyond its typed-workflow idea (already how the orchestrator drafts plans), Context Language Models (long panels could use per-agent context files; low priority) or Magnitude (a local-model tier could use its OpenAI-compatible endpoint).
+
+
+## Update, 2026-10-04 (recheck of the 183 older reviews not yet mined: Jun to Sep 2026 product, paper and blog reviews)
+
+Scope: reviews in `project-veritas/docs/research/Work-in-progress/reviews/` that no enhancement file cited yet. Read directly with no subagents; about 25 low-relevance items (leaked-source repos, tier-2 dev-tool and scraping clusters, robotics and video items) were read at summary level only and are not listed. Review names below omit the `product-review-` prefix and `.md` suffix.
+
+- **Multi-perspective questioning and human in the loop.** STORM (`paper-review-storm-2402.14207`) and Co-STORM (`paper-review-co-storm-2408.15232`) are the closest published methods to the survey engine's agent panel: perspective-guided question asking before synthesis, and a human joining the agent conversation. Use them as baselines and related work for the elicitation test bench; STORM's citation-grounding caveat in `research-and-agent-tools-tier3-aug2026` §2 applies (keep manual citation verification). | HIGH |
+- **Evaluate outputs with binary decomposition.** BINEVAL (`paper-review-bineval-llm-evaluation-2606.27226`) replaces a holistic 1 to 10 judge score with atomic yes/no questions aggregated into a score; a more interpretable judge for survey-screening and synthesis quality in the test bench. | MEDIUM |
+- **Split reflection into three checks.** AutoAgents' Observer checks agent output, plan validity and action correctness separately (`autoagents-and-autoagent-aug2026` §4); the orchestrator's single "is this fine" check conflates wrong agent, wrong plan and wrong execution. | MEDIUM |
+- **Paired skill-lift trials.** ACES SkillEvaluator's paired-trial "skill lift" method (`paper-review-aces-skillevaluator-2608.20614-aug2026`) measures whether an agent card or skill helps on the same task with and without it; same idea as Caliper (Oct 3 update), with a published protocol to cite. | MEDIUM |
+- **Branching exploration history.** Data Formulator's "data threads" (`data-formulator-aug2026` §6): let a reviewer branch a screening or synthesis path and compare, instead of a flat log. | LOW |
+- **Weighted-dimension rubric precedent.** `ctx-name-collision-pair-aug2026` §2 (repository readiness score with six weighted dimensions) is another working example of decomposing a judgement into named weighted dimensions, useful as a design analogy for survey-quality scoring. | LOW |
+- **Human-AI team design.** `human-ai-collaboration-healthcare-review` frames agent-plus-human work as a team with a propose-and-verify gate; maps to the panel's human reviewer role. | LOW |
+- **Experiment harness.** `opencode-sst-aug2026` §3 (MIT, provider-agnostic, plugin system for trace logging) and `openmonoagent-startuphakk-aug2026` §3 (fully local, zero marginal cost) as candidate harnesses for running the agent panel's model comparisons; `claw-code-ultraworkers-aug2026` §2 for its deterministic mock-API parity-testing method. | LOW |
+- **Agent identity.** `sam-sovereign-agent-mesh-aug2026` §6: a working portable cryptographic identity subsystem to read alongside the `did:key` agent cards. | LOW |
+
+No fit from the document-parsing, memory-store, graph-database and ontology reviews beyond what is already listed in earlier updates.
+
+
+## Update, 2026-10-10 (literature applicability, Oct-3 to Oct-10 paper intake)
+
+Scope: academic rows added to the project literature catalogue after 29 Sep 2026 and not yet cited in any paper folder. Read from the catalogue rows; no subagents.
+
+- **Explainable weights from pairwise comparisons.** An LLM-assisted AHP pipeline for cyber range evaluation reports a 10 by 10 comparison matrix with weights from 0.317 (realism and fidelity) to 0.039 (usability), Kampourakis et al., 2026, DOI 10.1145/3786160.3788467. A worked precedent for eliciting criterion weights with an LLM panel and keeping the matrix inspectable. | MEDIUM |
+- **Criteria to indicators.** Transforming User-Defined Criteria into Explainable Indicators, Bang et al., 2026, arXiv:2601.05267 (preprint): turns free-text criteria into scored indicators; relevant to how a panel's rubric is made explicit. | LOW |
+- **LLM agents as simulated respondents.** Out of One, Many, Argyle et al., 2023, DOI 10.1017/pan.2023.2: raters judged 61.7% of human and 61.2% of GPT-3 lists to be human-written. Your Reviews Replicate You, Xuan et al., 2026, arXiv:2604.22756 (preprint): customer digital twins validated on 163 stated preferences from 85 users. Both are the closest published validation designs for treating agent panels as stand-ins for expert samples. | MEDIUM |
+- **Run-to-run consistency.** How Consistent Are LLM Agents?, Yagubyan et al., 2026, arXiv:2605.28840 (preprint): tool-sequence consistency 0.87 but action consistency 0.69, down to 0.52 on ambiguous tasks. Supports reporting a repeat-run consistency number for every panel. | MEDIUM |
+
+No fit from the Bayesian in-context-learning, harness-engineering, ontology-mapping and slide-generation intake.
+
+
+## Update, 2026-10-10 (14-review batch and recheck of older reviews not yet cited)
+
+Scope: 14 new reviews of 2026-10-10 (`product-review-openenv-oct2026`, `multi-harness-rl`, `operator-memory`, `typesafe-computer-use`, `agent-reach` and its EdisonChenAI copy, `hackmyagent`, `jarviscodeatlas`, `gaik-brief-to-slides`, `anthropic-skills-claude-api-prompt-audit`, and four OWL reasoner reviews) plus about 90 older product reviews that no enhancement file cited yet. Read directly with no subagents. Items that were run first-hand say so.
+
+**From the new batch**
+
+- **Panel tasks as environments with rubric scoring.** Wrap each panel task (a BWM or Delphi round, a literature question) as an OpenEnv environment with `reset`, `step` and a rubric tree, so a panel run gets per-criterion scores and a replayable trajectory. The core API ran locally (492 tests passed; echo environment served) (`product-review-openenv-oct2026.md` §7). | MEDIUM |
+- **Report the harness, tokens and tool calls, not only accuracy.** The same model scored 62% and 33% under two harnesses before training; tokens and tool calls separated runs that had equal step counts (`product-review-multi-harness-rl-oct2026.md` §2, §7). Add harness name, version, tokens and tool calls to every panel run record. Author-reported, not citable. | LOW |
+- **Endpoint health probe with five outcomes.** Agent-Reach's probe separates ok, missing, broken, timeout and error, and a stale user override never hides a working backend. Use it for the Settings page "test endpoint" button and for the Ollama roster check before a run (`product-review-agent-reach-oct2026.md` §2, §7). | LOW |
+- **Hand-off that carries the story.** When a cheap agent passes work to an expensive one, send the goal, the actions taken and how the state was reached, not only the last output (`product-review-typesafe-computer-use-oct2026.md` §7). Also adopt its per-run record fields: git commit, diff hash, dirty flag, settings. | LOW |
+- **Scan agent cards and the agent library.** HackMyAgent's memory (MEM-001 to 004), RAG and Unicode-steganography checks apply to the JSON agent cards and RAG-enabled agents. First-hand on a research repository: 461 findings, mostly pattern noise, so triage by hand; the Unicode check found real zero-width and bidi characters in downloaded papers, worth stripping before ingestion (`product-review-hackmyagent-oct2026.md` §3, §7). | LOW |
+- **Strict source mode for generated reports.** brief-to-slides' source ledger (claim, source, page) and strict mode (only supplied sources, gaps listed) fit survey reports; its `diff_decks` idea, proving nothing else changed after a targeted edit, applies to report revisions (`product-review-gaik-brief-to-slides-oct2026.md` §7). | LOW |
+- **Memory with `read_if` lines.** Operator Memory's catalog entry says what a file covers and when to open it; the same convention on the agent library files would let agents load only the cards they need (`product-review-operator-memory-oct2026.md` §7). | LOW |
+- **Stale-instruction audit of agent prompts.** Run the Anthropic prompt-audit procedure once over the agent cards' system prompts and report findings; apply nothing automatically (`product-review-anthropic-skills-claude-api-prompt-audit-oct2026.md` §7). | LOW |
+- **Concept-graph browsing.** JarvisCodeAtlas' focus layouts (incoming left, outgoing right, shared in the middle) for the survey concept graph. No licence, so reimplement only the idea (`product-review-jarviscodeatlas-oct2026.md` §7). | LOW |
+- **Check model fit before adding to the roster.** `hf-mem` estimates memory from a model card, to test whether a candidate fits the `veritas` server first (`product-review-hf-mem-aug2026.md` §5). | LOW |
+
+**From the recheck of older reviews**
+
+- **Annotation scores and golden sets.** Langfuse's typed score configurations as a rubric for human review of panel output, its code-based evaluators, and the export of scored traces as a regression set (`product-review-langfuse-sep2026.md` §8). An OTel span sink for panel runs. | MEDIUM |
+- **State what the panel does not know.** GBrain makes every answer name its own knowledge gaps; add a "gaps" field to panel reports (`product-review-gbrain-aug2026.md` §2.2). | LOW |
+- **Plan-driven dispatch.** OpenManus' `PlanningFlow` (one plan, many named executor agents) is the closest pattern to panel dispatch in the harness cluster (`product-review-openmanus-foundationagents-aug2026.md`). Pair with Deep Agents' approve, edit or reject gate on tool calls and its sub-agent context isolation (`product-review-deepagents-aug2026.md` §5). | MEDIUM |
+- **Task-board view of agent progress.** Multica's agents raising blockers on a board is a usable UI reference (`product-review-rowboat-multica-aug2026.md`); Dify's visual workflow builder for configuring panels (`product-review-open-rag-platforms-tier3-aug2026.md`). | LOW |
+- **Role-specific model settings.** LightRAG's separate models for extract, query, keywords and vision roles; map to panel roles (`product-review-lightrag-aug2026.md`). | LOW |
+- **Memory tiers and decay.** ai-memory's working, episodic, semantic and procedural tiers with a closed-form decay, and its rule that retrieved text never gains instruction authority (`product-review-ai-memory-aug2026.md` §9). | LOW |
+- **Fair multi-system baseline harness.** LightMem's MemBase as a pattern for comparing panel configurations on equal footing (`product-review-lightmem-family-aug2026.md`). | LOW |
+- **Closed learning loop.** Hermes Agent and GenericAgent crystallise a successful path into a reusable skill; relevant to the Agent Library (`product-review-hermes-agent-aug2026.md` §5, `product-review-genericagent-aug2026.md` §4). | LOW |
+- **Fetching literature pages.** Crawl4AI, Firecrawl and Markdown as the canonical intermediate; save-before-read still applies (`product-review-scraping-crawling-toolkit-cluster-aug2026.md`). | LOW |
+
+No fit from the four reasoner reviews, from the leaked-source, avatar and video repositories, or from the LLM-serving cluster beyond local Ollama.
+
+## Update, 2026-10-14 (64-review batch, 5 re-reviews, and recheck of the 57 older reviews no enhancement file cited yet)
+
+Scope: the reviews written on 2026-10-14 in `project-veritas/docs/research/Work-in-progress/reviews/` plus 57 older reviews that no enhancement file named. Read directly with no subagents. Nothing below was run by us unless stated. Review names omit the `product-review-` prefix and the `.md` suffix.
+
+**Use a tool instead of building it**
+
+- **Reference-existence gate.** Every work cited in an AI-generated literature summary must resolve in Crossref, OpenAlex or arXiv before the output is accepted. CiteVerify does this deterministically; wire it in or reimplement the lookup. A stated feature for the software-tool article (`citeverify-oct2026`). | HIGH |
+- **Quote-verified claims.** Each panel claim carries a source id and a quote; code checks the quote is in the retrieved passage; uncited claims are dropped before aggregation. Reimplement, the source repo is non-commercial (`production-rag-assistant-groundedai-oct2026` §7). A local span model can then mark unsupported spans (`vllm-sr-vela-20-oct2026`). | HIGH |
+- **Persona and instrument quality metrics.** DeepEval already has a conversation simulator, a synthesiser, role adherence and knowledge retention. Read them before extending our simulated respondents; run with a local judge, telemetry off (`deepeval-oct2026`). | MEDIUM |
+- **UI regression tests.** Tester Army e2e turns the browser flows we verified by hand into goal-level tests with cached replay that cost no tokens after the first run (`tester-army-e2e-oct2026`). | MEDIUM |
+- **A CLI generated from the FastAPI OpenAPI document** for batch and agent use, in place of ad hoc scripts (`lathe-oct2026`); follow the `--json`, no-secrets-in-arguments checklist (`tlgr-oct2026`). | LOW |
+- **Host platform option.** AgenticOS (versioned agents, shared context files, recorded runs with cost, budgets) or TrueForge's agent library could host panels instead of our own runtime. Compare agent-card schemas before writing more runtime code (`agenticos-oct2026` §5, `trueforge-aug2026` §9). | MEDIUM |
+- **Panel orchestration already written elsewhere.** Cascade, panel and multi-round "looper" algorithms exist as tested router plugins; the fleet simulator can estimate panel cost (`vllm-semantic-router-oct2026` §12). Model profiles as "panel roster" behind one gateway URL (`vllmops-oct2026`). | MEDIUM |
+- **Evidence store behind a panel.** Utopia keeps statements with quotes, a review queue and a decision ledger; running it beside Symphysis avoids building a claims database (`utopia-deeplethe-oct2026`). | MEDIUM |
+- **Panel memory across runs** with attribution and an audit log: ai-memory at a pinned tag, zero-LLM path (`ai-memory-aug2026` §13); team and asset visibility model (`tencentdb-agent-memory-aug2026` §7). | MEDIUM |
+
+**Experiment conditions and measures for the test bench**
+
+- **Deliberation modes as conditions:** open (independent answers), sequential (each agent sees the previous) and moderator. The anchoring effect of sequential mode is a testable hypothesis (`agent-room-oct2026`). Loop prevention and a watchdog if a debate mode is added (`agent-bridge-oct2026`). | HIGH |
+- **Decision models as a second kind of AI respondent.** Scale and choice items answered as a probability distribution in one pass, by small local models (0.15B to 9B) as a size ladder; a cheap baseline against generative personas, and closer to expert elicitation than sampled text (`vllm-sr-decision-20-oct2026`, `unsloth-decision-model-guide-oct2026`, `jev-compatible-server-oct2026`, `review-hf-frontiersmind-lumma-fev-4b-oct2026`, `review-hf-cloudflare-clef-oct2026`). Compare expected-value scoring against repeated sampling at equal cost (`blog-review-deepeval-introducing-jev-as-a-judge-oct2026`). | HIGH |
+- **Panel stability as pass^k:** the same persona asked k times; report the share of items answered identically in all k (`thinkingbox-oct2026`). Add calibration, repeat consistency and an off-menu test (does the agent pick a wrong option when none fits) (`jev-test-oct2026`). | HIGH |
+- **Noise band first.** Repeat the frozen panel to measure run-to-run spread before reading any difference between configurations; two-judge average with bootstrap error as the minimal multi-judge baseline (`otel-open-telco-ai-oct2026`). | MEDIUM |
+- **Typed error audit with Holm correction** across hypothesis families as the reporting template for a multi-hypothesis panel study (`do-vlms-actually-see-oct2026`). | LOW |
+- **Pairwise arena with Elo-style rating** as an alternative aggregation when answers can be judged pairwise (`funstuff-ai-chess-arena-oct2026`). Bayesian aggregation with per-agent precision: only the calibration check is new for us (`review-shape-bayes-project-site-oct2026`). | LOW |
+- **In-context tabular prediction** as an imputation baseline for missing panel responses (`review-kaggle-nvidia-kumo-tabular-walkthrough-oct2026`). | LOW |
+
+**Run records and guards**
+
+- **Budget guard.** Calls per run, time per run and tokens per day as settings, checked before each model request and reserved atomically; Symphysis has none and the usage-cap incident shows the need (`helix-foundry-oct2026`, `agenticos-oct2026`, `clawrium-oct2026`). | HIGH |
+- **Each panel judgement as a claim record** with `decided_by`, evidence references, a WITHHELD state and a digest (`eio-agents-oct2026`); a limitations field beside provenance (`rea-reverse-engineer-anything-oct2026`); inventory of agents and MCP servers used per run (`uber-adr-oct2026`). | MEDIUM |
+- **Per-agent belief log with time travel** to show how a position changed between rounds (`minigraf-oct2026`). | LOW |
+- **Harness hygiene:** head-and-tail truncation of tool output and per-session cost (`opensre-oct2026`); a byte-stable shared prefix (persona, instrument) for prefix caching (`headroom-aug2026` §10); agents exchange handles into a shared FTS5 index, not long evidence (`context-mode-oct2026`); a scripted stub runtime for token-free panel tests (`openrig-mvschwarz-oct2026`). | MEDIUM |
+- **Installer etiquette:** `--dry-run`, pinned versions, idempotent reruns (`lazy-starter-kit-oct2026`). | LOW |
+- **Disclosure block.** Report the harness on ten dimensions (loop and stop conditions, tools, providers, prompt construction, memory, planning, extension points, interface, failure handling, security) with every panel result (`review-agent-harness-anatomy-site-oct2026`). | MEDIUM |
+
+**From the 57 older reviews not yet cited**
+
+- **Explicit quality sensor.** Sentrux's thesis is that an agent improves only what a sensor measures; give the orchestrator a named score per round (citation validity, agreement, coverage) and not prompt wording alone (`sentrux-aug2026` §5). | MEDIUM |
+- **Rejected-directions ledger.** One dated, append-only table of tried and rejected panel designs with numbers and a reopen condition (`colibri-sep2026` §8). | LOW |
+- **Usage reporting that separates cache writes from cache hits** for cost per panel run (`edgequake-llm-aug2026` §5). | LOW |
+- **Model orchestration as related work.** LLM-Blender and multi-agent debate are the citable anchors behind learned orchestration products; verify through the catalogue before citing (`sakana-fugu-model-orchestration-review` §9). | LOW |
+- **AI Agent Index recommendations** (audit logging, documented limits, disclosure) as a checklist for what a published panel tool should state about itself (`paper-review-ai-agent-index-2602.17753`). | LOW |
+- **Semantic model as output.** A survey codebook expressed in an open semantic-interchange format so results are reusable in analysis tools (`apache-ossie-oct2026` §7, `okf-open-knowledge-format-oct2026` §7); a semantic layer gives agents safe aggregate access to stored panel results (`slayer-oct2026`). | LOW |
+
+No fit from the leaked-source repositories, the hardware and inference-engine items (BitNet, Strix Halo, uzu, Strata beyond a larger local model), CAD, rigging, or the robotics and vision papers. CloakBrowser is a do-not-use: undisclosed synthetic respondents and stealth automation undermine the method; AI panels stay labelled (`cloakbrowser-oct2026`).
+
+## Update, 2026-10-18 (19-review batch: xerj, RLM_Wikidata and wikidata-search-traces, LightOnOCR-3, cortex-db, AI WorkDeck, rtk, OLMapp, clisbot, awesome-free-llm-apis, marvis, AndroidHarness, tiny-audio, Agent Mesh, ESPectre, homotopy-gpg, Kander, Prime Agent, alias3-micro-1026 (CT0), AAArena)
+
+Source reviews are in `project-veritas/docs/research/Work-in-progress/reviews/`. Items are ranked by value for this repo.
+
+1. **Retained-best scoring and a sealed rubric for the test bench** (`product-review-aaarena-oct2026.md` §7 items 1, 2 and 6, §8). Score an iterating survey agent by the best officially evaluated snapshot, with a cheap diagnostic budget and a small number of official evaluations against a rubric the agent cannot read. A regression then never erases a good draft.
+2. **Independent reviewer with recorded dispositions** (`product-review-kander-oct2026.md` §7 items 1 and 5, §8). Use a different model as reviewer of each survey section. Record every finding with a disposition (fixed with commit, rejected with evidence, deferred). An empty review record is never read as a pass. Add fixed status words (completed, not verified, blocked) to agent reports.
+3. **Evidence contract for citations** (`product-review-aiworkdeck-oct2026.md` §7). Give each retrieved passage a stable id, locator, content hash and an as-of date, and link every claim in a generated section to passages by id. This is the cleanest published interface for the "every claim traces to a source" rule and removes ad hoc citation strings.
+4. **Continual-harness notebook** (`product-review-prime-agent-oct2026.md` §8). Keep per-corpus lessons as a revisable, hashed, rollback-able notebook next to the agent cards. Human approval for any executable skill; freeze and hash the refined state before a comparison.
+5. **Transfer label per source** (`product-review-espectre-oct2026.md` §6 item 8). Tag each survey note as Direct, Adapt, Validation, Context or Defer.
+6. **Token-saving for agent shell output** (`product-review-rtk-oct2026.md`). Treat output compression as a disclosed harness variable, with a recall store so nothing is lost. Do not turn it on inside a comparison unless it is a named condition.
+7. **Free-tier model roster** (`product-review-awesome-free-llm-apis-oct2026.md`). Keep our own dated roster file; free tiers may log prompts, so use them only for public survey text, never restricted data.
+8. **Intake of web pages for agents** (`product-review-xerj-oct2026.md` §7). The autoindex and deterministic edge id are a reference for a crawl-and-index intake step; authz-twice and percent-decode checks are worth copying.
+9. **Related work for the panel design** (`product-review-agentmesh-oct2026.md`, `product-review-prime-agent-oct2026.md`): cite for agent identity and harness design in the tool paper.
+
+No novelty threat to this repo from any of the 19 reviews. No action: cortex-db (codeless placeholder), homotopy-gpg, marvis, clisbot (Paseo derivative, default-on analytics), AndroidHarness, tiny-audio, LightOnOCR-3, OLMapp (placeholder page, no paper).
+
+## Update, 2026-10-18 (second batch, 18 links: Persona-Flow-Chat, crw, SWE-sweep, explainroo, Strands Decider, Agent Desk, Session Intelligence, Tetriz Harness, jev-ultrafast (recheck), Graphicle, Archify, opencode (recheck), Harness2, iFixAi, eve, NL Data Analyst Agent, Hyperlight, tt-metal)
+
+Source reviews are in `project-veritas/docs/research/Work-in-progress/reviews/`. Ranked for this repo.
+
+1. **Harness² propose-probe-compose for the agent panel** (`product-review-google-harness2-oct2026.md` §8). After a first section is drafted, an invariant editor proposes process changes and a domain editor topic changes; both are probed on the same section and a composer merges. An improvement library stores what worked per corpus type, with evidence and rollback. Keep human approval for executable skills. Compare with best-of-k at equal tokens and include the negative control (edit without execution evidence).
+2. **Typed screening decisions with confidence** (`product-review-strands-decider-oct2026.md` §8): include or exclude a paper by criteria as choice and yes/no questions with a calibrated confidence, human escalation below the threshold. Evaluate against a human-screened sample.
+3. **Repository intake safety** (`product-review-persona-flow-chat-oct2026.md` §6): before a GitHub repo is listed as a tool, run deterministic lure checks (README far larger than code, encoded HTML payloads, redirects to non-GitHub domains, bot-only commit history). Never open Pages sites; fetch raw files.
+4. **Web fetch layer** (`product-review-crw-fastcrw-oct2026.md` §6): optional local scraper behind literature discovery, plain mode only, save to `misc/` first, respect robots.
+5. **Hidden-rubric, retained-best scoring** (`product-review-aaarena-oct2026.md` §8) and **hidden injected errors for the reviewer role** (`product-review-swe-sweep-oct2026.md` §8).
+6. **Survey explainer video output** (`product-review-explainroo-oct2026.md` §6): optional, low priority; agent-oriented QA loop is the reusable part.
+7. **Code graph for the agents' own repo** (`product-review-graphicle-oct2026.md` §7): trial as graphify replacement for code questions; keep graphify for the research-document graph.
+8. **Interactive taxonomy maps** (`product-review-archify-oct2026.md` §7) from typed JSON with validation receipts.
+9. **Durable sessions and credential boundary** (`product-review-vercel-eve-oct2026.md` §5) as design reference for the web UI backend; grounding gate pattern (`product-review-nl-data-analyst-agent-oct2026.md` §5) for claims against passages.
+10. **Independent judge rule** (`product-review-ifixai-oct2026.md` §5 item 4) for any LLM-scored panel step.
+
+No novelty threat. No action: tt-metal, Hyperlight (until panel agents run code), Agent Desk app (macOS only).
+
+## Update, 2026-10-18 (recheck of older reviews not yet mined: Aug to Oct 2026 product reviews)
+
+Scope: every review in `project-veritas/docs/research/Work-in-progress/reviews/` whose topic no enhancement file mentioned yet (16 of 160 name-matched candidates; the rest were already covered under short names). Read directly, no subagents. Review names omit the `product-review-` prefix and `.md` suffix. Six items (lifeos, ruview, qwen3-nvfp4-nvidia, llm-serving-infra-tier2, reasoning-embedding, text-to-kg blog) have no fit for this target.
+
+- **Wiki foundation plus generators.** `openkb-aug2026` §5: keep one persistent compiled knowledge artefact (per-entity auto-synced pages) and let query, chat and skill extraction be separate consumers; maps to a survey corpus store feeding several agent roles. | LOW |
+
+## Update, 2026-10-18 (second pass on the code of items first marked "no action")
+
+Requested by Dan: the lack of a paper is never a reason to skip an item; where the code is good, find what can be integrated. Source reviews each carry a "Second Pass on the Code" section. Review names omit the `.md` suffix.
+
+1. **Retrieval test on public data** (`product-review-crw-fastcrw-oct2026.md` Second Pass 1): the alphaXiv ArXivQA set (191 questions, ground-truth arXiv ids) with an offline recall scorer, to test the search and screening stage. | MEDIUM |
+2. **Pre-registration and paired statistics for the test bench** (same review, Second Pass 2): fixed interval method by sample size, asymmetric WIN, BEHIND or INCONCLUSIVE gate, exclusion of failed items with a worst-case bound, pre-registration hash in every manifest. Reimplement; the source is AGPL. | MEDIUM |
+3. **Claim to evidence-passage links as a required field** (`product-review-aiworkdeck-oct2026.md` Second Pass 2): every generated survey claim carries its source passage, checked by script. | MEDIUM |
+4. **Local passage search over the literature folder** (`product-review-xerj-oct2026.md` Second Pass 4): single binary, MCP server, passage hits; test recall against the catalogue first. | MEDIUM |
+5. **Chart data from published figures** (`product-review-lightonocr-3-oct2026.md` Second Pass 3): chart-to-table output as structured input for survey tables. | LOW |
+6. **Secret redaction before saving transcripts** (`product-review-tetriz-session-intelligence-oct2026.md` Second Pass 1). | MEDIUM |
+7. **Separation of semantic judgement from data access** (`product-review-rlm-wikidata-and-search-traces-oct2026.md` Second Pass 6): the screening judge sees text it was handed, not the store. | LOW |
+
+This replaces the earlier "no action" list for cortex-db, homotopy-gpg, marvis, clisbot, AndroidHarness, tiny-audio, LightOnOCR-3 and OLMapp: cortex-db, homotopy-gpg and OLMapp have no usable code (reasons in each review); marvis (meeting notes for supervision), clisbot (agent presets) and tiny-audio (ASR harness) have items that fit other repositories, listed there.
+
+## Update, 2026-10-19 (third batch, 14 links)
+
+Source reviews are in `project-veritas/docs/research/Work-in-progress/reviews/`. Ranked for this repo.
+
+1. **Open-path technique for section trees of papers** (`product-review-qwen35-9b-policy-structure-lora-oct2026.md` §8): page-wise structure extraction with carried context and deterministic merge; label-free word-capture check on parsed PDFs.
+2. **RAG over the corpus with provenance** (`product-review-rag-anything-aug2026.md`, second pass): page-level provenance and the weakness on unanswerable questions as a test case; evaluate with faithfulness and quoted-span checks after hand calibration (`product-review-ragas-oct2026.md` §7); cite the Ragas paper for definitions.
+3. **Hand-off contract between panel agents** (`product-review-showagent-oct2026.md` §7): message text moves, tool results do not, and the dropped list is printed.
+4. **Run recap view** (`product-review-agent-standup-oct2026.md`): per-message token dedup and stuck heuristics for the live agent runs.
+5. **Certify the panel instructions before a large run** (`product-review-cat-holdmyspot-oct2026.md` §7): start with a cheap pass or fail test of the instructions with and without a rule.
+6. **Panel answers as typed questions** (`doc-review-deepeval-metrics-jev-eval-oct2026.md` §6): expected value over the model's distribution as an alternative to repeated sampling; local approximation only, measured first.
+7. **Timeseries trend panels** (`product-review-timesfm-3-oct2026.md`): low priority; only if the survey adds bibliometric forecasting.
+
+No novelty threat. No action: OnionClaw (lure), hal0, gitai, GetVect.
+
+## Note, 2026-10-19: Review Files Renamed
+
+Five combined reviews were split into one file per tool (the combined originals are kept with the suffix `.bak-2026-10-19-split-into-per-tool-files`). Where earlier sections above cite an old name, use the new file:
+
+| Old name | New files |
+|---|---|
+| `product-review-rowboat-multica-aug2026.md` | `product-review-rowboat-aug2026.md`, `product-review-multica-aug2026.md` |
+| `product-review-autoagents-and-autoagent-aug2026.md` | `product-review-autoagents-linkagi-aug2026.md`, `product-review-autoagent-hkuds-aug2026.md` |
+| `product-review-deepteam-and-strix-aug2026.md` | `product-review-deepteam-aug2026.md`, `product-review-strix-aug2026.md` |
+| `product-review-stealth-browser-mcp-and-obscura-aug2026.md` | `product-review-stealth-browser-mcp-aug2026.md`, `product-review-obscura-aug2026.md` |
+| `product-review-research-and-agent-tools-tier3-aug2026.md` | `product-review-art-openpipe-aug2026.md`, `product-review-storm-stanford-aug2026.md`, `product-review-gitnexus-aug2026.md`, `product-review-copilotkit-aug2026.md`, `product-review-scrapegraphai-aug2026.md` |
+
+
+#
+### Review Files Renamed (2026-10-20, second split)
+
+Four combined cluster reviews were split into one review per tool (originals kept as `.bak-2026-10-20-split-into-per-tool-files`). Cite the new files:
+
+| Old combined file | New per-tool reviews |
+|---|---|
+| `product-review-kg-reasoning-engines-cluster-aug2026.md` | `product-review-cozodb-aug2026.md`, `product-review-souffle-aug2026.md`, `product-review-rdfox-aug2026.md`, `product-review-vadalog-aug2026.md`, `product-review-graphdb-aug2026.md`, `product-review-stardog-aug2026.md` |
+| `product-review-data-infra-utilities-tier3-aug2026.md` | `product-review-nango-aug2026.md`, `product-review-pgturbohybrid-aug2026.md`, `product-review-agentfs-aug2026.md`, `product-review-cocoindex-code-aug2026.md`, `product-review-git-for-data-bauplan-aug2026.md`, `product-review-turbovec-aug2026.md`, `product-review-mirage-strukto-aug2026.md` |
+| `product-review-open-rag-platforms-tier3-aug2026.md` | `product-review-ragflow-aug2026.md`, `product-review-dify-aug2026.md`, `product-review-onyx-aug2026.md`, `product-review-searxng-aug2026.md` |
+| `product-review-scraping-crawling-toolkit-cluster-aug2026.md` | existing `product-review-firecrawl-aug2026.md` and `product-review-browser-use-aug2026.md`, plus new `product-review-crawl4ai-aug2026.md`, `product-review-crawlee-aug2026.md`, `product-review-scrapy-aug2026.md`, `product-review-markitdown-aug2026.md`, `product-review-scrapling-aug2026.md`, `product-review-scrcpy-aug2026.md`, `product-review-autoscraper-aug2026.md`, `product-review-curl-impersonate-aug2026.md` |
+
+Corrections from the code study: CozoDB is MPL-2.0 (not MIT or Apache) and dormant since December 2024; Dify's licence adds a multi-tenant ban and a branding clause (not OSI open source); Onyx is MIT outside its `ee` directories and proprietary inside them; the only public Vadalog repository holds baseline code, not the engine; AgentFS has no top-level licence file; Nango stores credentials in clear if no encryption key is set.
+
+
+
+### Update, 2026-10-20 (ten-link batch: Harness-RSI, Oumi, OpenMeld, LMCache, Summer, Backenly, graph-attention-engine, OpenDocRouter, Nanobrowser)
+
+1. **Harness-RSI** items 2, 3 and 6 (four labels, pre-registered uses of outcomes, self-audit) for any panel-improvement study (`product-review-harness-rsi-oct2026.md`).
+2. **Summer** library structure (typed kinds, ids with aliases, routing eval with a committed baseline) for the Agent Library (`product-review-summer-engine-oct2026.md` section 7).
+3. **OpenMeld** launch-contract rules and four-layer extension model (driver, adapter, installer, registry) for adding panel agents (`product-review-openmeld-oct2026.md`).
+4. **OpenDocRouter** as a labelled hosted parsing condition on public papers only (`product-review-opendocrouter-oct2026.md`).
+5. **LMCache:** repeated-prefix share in panel runs is high (rules, cards); measure before adopting (`product-review-lmcache-oct2026.md`).
+
+
+
+### Update, 2026-10-20 (third split, video agents and agent-skills ecosystem)
+
+1. **Agent Library:** follow the Agent Skills format and add `evals/evals.json` per skill (`product-review-agentskills-spec-oct2026.md`).
+2. **Panel baselines:** a multi-model council (DAIR plugin) must be compared with repeated sampling of one model at equal tokens (`product-review-dair-academy-plugins-aug2026.md`).
+3. **Typed termination** for panel agents (`product-review-nooa-nvidia-aug2026.md`).
+
+### Review Files Renamed (2026-10-20, third split)
+
+Two combined cluster reviews were split into one review per tool (originals kept as `.bak-2026-10-20-split-into-per-tool-files`). Cite the new files:
+
+| Old combined file | New per-tool reviews |
+|---|---|
+| `product-review-nvidia-video-agents-cluster-aug2026.md` | `product-review-video-to-data-nvidia-aug2026.md`, `product-review-nooa-nvidia-aug2026.md` |
+| `product-review-agent-skills-ecosystem-cluster-aug2026.md` | `product-review-agentskills-spec-oct2026.md`, `product-review-ai-research-skills-aug2026.md`, `product-review-pinchbench-aug2026.md`, `product-review-agent-skills-manager-aug2026.md`, `product-review-asm-aug2026.md`, `product-review-dair-academy-plugins-aug2026.md`; SkillSpector already has `product-review-skillspector-aug2026.md` |
+
+Corrections from the code study: the agent-skills-manager dashboard exposes an unauthenticated shell endpoint with a first-word allow-list; NOOA's benchmark claims are vendor-reported (paper arXiv:2607.20709, preprint); two of our 78 skills deviate from the Agent Skills specification (`postgresql` name differs from folder; `office-template-cloning` description over 1,024 characters).
+
+
+
+### Update, 2026-10-20 (fifth split, HKUDS tools)
+
+1. **Agent Library:** admission gates and the forbidden-keys rule for any agent card or skill that changes itself (`product-review-openspace-aug2026.md`); normalised event, session and output schema across provider runtimes (`product-review-agentspace-aug2026.md`).
+2. **Panel memory:** git-tracked memory files with commits from the real delta (`product-review-nanobot-aug2026.md`); TOML team templates with roles and dependencies for pre-registered panels (`product-review-clawteam-aug2026.md`).
+3. **Persona testing:** profile-driven simulated users with a judge of another family and a human-alignment check (`product-review-deeptutor-aug2026.md`).
+4. Do not adopt leader-formed swarms or permission-skipping defaults (ClawTeam, AgentSpace, OpenHarness).
+
+### Review Files Renamed (2026-10-20, fifth split)
+
+The combined `product-review-hkuds-mini-tools-cluster-aug2026.md` was split into one review per tool (original kept as `.bak-2026-10-20-split-into-per-tool-files`). Cite the new files: `product-review-openspace-aug2026.md`, `product-review-openharness-aug2026.md`, `product-review-clawteam-aug2026.md`, `product-review-catchme-aug2026.md`, `product-review-nanobot-aug2026.md`, `product-review-deepcode-aug2026.md`, `product-review-deeptutor-aug2026.md`, `product-review-agentspace-aug2026.md`, `product-review-futureshow-aug2026.md`, `product-review-openphone-aug2026.md`. CLI-Anything already had `product-review-cli-anything-sep2026.md`; its code-study section was appended there (second pass, 2026-10-20).
+
+Corrections from the code study: AgentSpace is Apache-2.0 (the old file said MIT); OpenSpace's "Cold to Warm" score is a same-task, verifier-informed replay (retention, not transfer) and its bundled telemetry module is unused code; ClawTeam's "dynamic team formation" is a skill the leader agent follows, with permission skipping on by default; CatchMe is a whole-screen recorder whose retrieval is untested, so it is not independent evidence for "vectorless beats vectors"; OpenHarness reuses Claude Code and Codex subscription tokens; DeepCode's human-expert claim rests on a three-paper subset and an LLM judge; OpenPhone is now HKUDS/PhoneCLI and its cloud-cost claim is about a 10 percent cut in cloud calls; CLI-Hub installs unpinned code from a registry read from `main`.
+
+
+
+### Update, 2026-10-20 (sixth split, LLM serving stack)
+
+1. **Run records:** prompts ordered with the stable prefix first (rules, skills, card) so any cache can hit; record the engine fingerprint (`product-review-sglang-aug2026.md` section 7, `-ollama-` section 7).
+2. **Repeated-sampling rung:** OptiLLM as tooling with token counts (`product-review-optillm-aug2026.md`).
+3. **Cloud-tagged models are hosted runs:** label them and keep restricted data off them (`-ollama-`).
+
+### Review Files Renamed (2026-10-20, sixth split)
+
+The combined `product-review-llm-serving-infra-tier2-aug2026.md` was split into one review per tool (original kept as `.bak-2026-10-20-split-into-per-tool-files`): `product-review-mesh-llm-aug2026.md`, `-sglang-`, `-mini-sglang-`, `-kvcached-`, `-dflash-`, `-optillm-`, `-vllm-`, `-tensorrt-llm-`, `-llama-cpp-`, `-ollama-`, `-mlx-`, `-dynamo-`, `-flash-attention-`, `-triton-`, `-deepspeed-`, `-megatron-lm-`, `-unsloth-`, `-bitsandbytes-` (all `-aug2026.md`), with LMCache in `product-review-lmcache-oct2026.md`. Any earlier reference to the combined file points to the matching per-tool file.
+
+Corrections from the code study: usage statistics in vLLM are on by default; Ollama carries cloud forwarding and web search in the same binary; Unsloth Studio is AGPL-3.0 while the core is Apache-2.0; TensorRT-LLM and Dynamo are Apache-2.0 although the API reports no licence; Megatron-LM has a BSD-style custom licence.
+
+
+
+### Update, 2026-10-20 (tier-3 promotion)
+
+1. **Panel memory:** shared record of failed directions and critique-before-compute as ladder rungs with token cost counted (`product-review-autoscientists-aug2026.md`); evidence-linked claims for generated summaries (`-openwiki-`).
+2. **Ladder:** a two-lever (harness only, weights only, both) layout if a weights extension is ever considered (`-sia-hexo-`).
+
+### Review Files Added (2026-10-20, tier-3 promotion)
+
+The promoted items of `product-review-tier3-triage-log-aug2026.md` now have one review each: `product-review-deja-vu-oct2026.md`, `-needle-cactus-oct2026`, `-jarvis-os-aug2026`, `-lat-md-aug2026`, `-opensandbox-aug2026`, `-cubesandbox-aug2026`, `-embedanything-aug2026`, `-pplx-embed-aug2026`, `-autoscientists-aug2026`, `-sia-hexo-aug2026`, `-specula-aug2026`, `-openwiki-aug2026`, `-gdotv-aug2026`, `-goose-aug2026` and `-gitlab-orbit-jun2026`. The log carries a Promotion Map.
+
+
+
+### Review Files Renamed (2026-10-20, RLM_Wikidata split)
+
+The combined `product-review-rlm-wikidata-and-search-traces-oct2026.md` was split into `product-review-rlm-wikidata-harness-oct2026.md` (the harness; the old section 7 and "Second Pass" items cited above now live in its section 8: grounding gate, answer contract, REPL querying condition, run archive, sub-call design) and `product-review-wikidata-search-traces-oct2026.md` (the dataset, with the question-generation recipe). The original is kept as `.bak-2026-10-20-split-into-harness-and-dataset`. Any earlier reference to the combined file points to the harness file for the harness items and to the dataset file for the trace corpus.
+
+
+## Update, 2026-10-21 (Hands-On Deep Research Agent with Review, Dexto, OpenQodex, Unlimited-OCR repository, RongxinAI, Hermes plugins, KronLSTM; recheck of older reviews)
+
+Source reviews in `project-veritas/docs/research/Work-in-progress/reviews/`. Items for Symphysis, ranked.
+
+1. **Report-writing loop and its failure modes** (`product-review-hands-on-deep-research-agent-with-review-oct2026.md` §4, §6, §7). The collection's research agent runs plan, search, write, citation check, typed judge, one bounded revision. Use the shape as a baseline rung for Symphysis report agents, at equal tokens with the repeated-sampling control. Avoid its faults: a citation check that only tests that `[n]` exists; a judge that sees 1,200-character snippets; a reviewer that fails open; an uncalibrated 0.70 threshold. Add three zero-LLM checks (quoted-span alignment, per-sentence citation presence, source-class check against the inclusion rule) and pass the judge's reason, not a generic instruction, into the repair step. Make the artefact itself read "unreviewed" when the reviewer is unavailable. Add a regression test with a planted unsupported claim that must be flagged. No licence file in that repo: ideas only.
+2. **Review-quality scoring from OpenQodex** (`product-review-openqodex-oct2026.md` §4, §7). For the panel and review agents: an "unresolved" class with lower and upper precision bounds, an A/A twin for the noise band, a held-out split, an append-only change ledger with a pre-written record and a leak check before any prompt or rule change. Their finding that planted-bug recall (84.3%) far exceeds location recall on real pull requests (10.7%) is the argument for pairing our test bench with an outside corpus.
+3. **Scanner-plus-reviewer split** (same review §3). Deterministic scanners propose; a mandatory raise-or-drop reviewer gives each finding a verdict with a reason; custom scanners are quarantined until a person approves them. Fits the Agent Library and the governance layer plan.
+4. **Harness comparison row** (`product-review-dexto-oct2026.md` §5, §6, §7). Dexto (Elastic License 2.0, TypeScript, analytics on by default) is a configuration-driven harness with YAML agents, an image and registry model, MCP both ways and sub-agent approval forwarding. Add it to the related-work table of the Software Tool Article next to goose, opencode and deepagents. Borrow the approval-forwarding rule and the ordered, hashed prompt-contributor assembly; do not vendor code (licence).
+5. **Subscription-login provider risk** (`product-review-hermes-official-plugins-oct2026.md` §5). A plugin that reuses a Claude subscription login breaches usage terms and can exhaust the cap; Symphysis runtime backends must refuse such providers by default.
+6. **OCR rung for scanned PDFs in the corpus** (`product-review-unlimited-ocr-repo-oct2026.md` §6; `product-review-vllm-aug2026.md` §11). If Symphysis ingests scanned papers, add an OCR engine condition (Unlimited-OCR through vLLM, LightOnOCR-3, olmOCR, Docling) with a scripted character error rate on a hand-checked sample. Vendor numbers are on different benchmarks and not comparable.
+7. **Default-on telemetry check** for any engine bundled with the tool: vLLM usage stats, Dexto analytics (`VLLM_NO_USAGE_STATS=1`, `DO_NOT_TRACK=1`, `DEXTO_ANALYTICS_DISABLED=1`).
+8. **Recheck of older reviews:** `drg-arg-reasoning-graphs-review.md` §5 (distilled-first routing with bounded escalation for the agent library's router; governance kernel kept separate from the graph); cite Penaroza, 2026, arXiv:2604.07595 (preprint), not the vendor material.
+9. **Related work only:** RongxinAI (AGPL-3.0, allow-all default permission, so a cautionary example for runtime defaults; `product-review-rongxinai-zhiyuan-oct2026.md` §4), KronLSTM (constant-state long-context models, a preprint; `product-review-kronlstm-oct2026.md` §7).
+
+**Novelty:** none of these threatens Symphysis' contribution (survey semantics, did:key agent cards, panel method, test bench). "Citation check plus judge plus one revision" is a known pattern; do not claim it as new.
+
+## Update, 2026-10-26 (26 links: CiteProof, openmemore, axe and others)
+
+Source reviews in `project-veritas/docs/research/Work-in-progress/reviews/`.
+
+1. **CiteProof audit tools as an external verifier condition** (`product-review-citeproof-oct2026.md` §6, §7). Quote-in-source check, evidence-table arithmetic, PRISMA count conservation, DOI and retraction check with the three values verified, not found and unverified, Cohen's kappa for two reviewers. Adopt "unverified, never not found" in Symphysis's own validator. It is also the nearest open tool for the software-article related work: do not claim that no tool audits AI-written reviews.
+2. **Bi-temporal agent memory** (`product-review-openmemore-oct2026.md` §6). Valid-time and record-time on findings so a revised screening decision keeps its history; its LoCoMo and LongMemEval retrieval benchmarks are a template for a memory test in the bench. Nine days old, so a design source only.
+3. **Axe as a panel agent runner** (`product-review-axe-oct2026.md` §6). TOML agent cards, Ollama, per-run token budgets; compare with the did:key Agent Card format.
+4. **Verifier-armed consensus baseline** (`product-review-collective-intelligence-oct2026.md` §7). Add best-of-N with a checker to test bench v2 at equal tokens before any claim that the panel beats sampling; report pooled-run caveats.
+5. **One-pass screening decisions** (`product-review-decisionformer-oct2026.md` §7). Include, exclude, unsure as a typed `choice` question with entropy confidence; unsure goes to a human; measure kappa against the humans.
+6. **Plain hybrid RAG floor** (`product-review-ragify-oct2026.md` §7). RRF over vector and keyword search as the simplest corpus Q&A baseline; use a maintained library, since that repo has no licence.
+7. **Trajectory as the log** (`product-review-headlong-oct2026.md` §6). Keep the whole agent trajectory as the audit record; fits the explainability rule.
+
+**Novelty:** CiteProof is the only item that touches the tool-article claim; scope wording to "agent panel with ranking and survey engine" rather than "audit".
+
+## Update, 2026-11-01 (28 reviews: vkgqa, NVIDIA Auto Ontology, Spider 2.0, Walrus Memory, TokenEconomizer, Cloudflare audit skill and others)
+
+Source reviews in `project-veritas/docs/research/Work-in-progress/reviews/` (suffix `nov2026`). Older reviews of repos that were in the same link list (cognee, OPTIMAR, Open Ontologies, Helix Foundry, Graphicle, PixelRAG, LLM Wiki, Understand-Anything, Unlimited-OCR, GLiNER, the coding-agent course) were not rewritten; see their existing reviews.
+
+1. **Retrieval baseline and fact schema** (`product-review-carrel-ontology-augmented-generation-nov2026.md` §7, §8). Hybrid retrieval with rank fusion, image retrieval for figures, "complete source coverage" for cross-document questions; temporal and conflict-aware facts with source references.
+2. **Citation-correctness test with a negative baseline** (`product-review-research-agent-tradertanmay-nov2026.md` §6). Same question through that local agent and through Symphysis; score whether each cited paper is real, correctly described and supports the claim.
+3. **Verbatim evidence extraction** (`product-review-jevfetch-a2sys-nov2026.md` §7). Quote blocks with heading paths for claim-checking agents; public pages only.
+4. **PDF ingestion** (`product-review-indra-ocr-datalab-nov2026.md` §9). Text-layer check catches garbled legacy-font papers before they reach embeddings; also a hidden-text injection signal.
+5. **Run resume and approvals** (`product-review-lemonclaw-nl8590687-nov2026.md` §7; `product-review-persistent-agent-tradertanmay-nov2026.md` §6). Declarative workflow spec with checkpoint resume after a rate limit; approval bound to a fingerprint for writes.
+6. **Cost ledger per agent** (`product-review-tokeneconomizer-microsoft-nov2026.md` §8). Tool-usage logging and pruning of unused tools from agent cards.
+7. **UI audits** (`product-review-impeccable-pbakaus-nov2026.md` §7; `product-review-webperf-snippets-nucliweb-nov2026.md` §7; `product-review-cloudflare-security-audit-skill-nov2026.md` §8). Accessibility and responsive audit, Core Web Vitals check, and a security pass on the Settings page that stores LLM endpoints and keys.
+8. **Per-agent memory namespaces and delegate keys** (`product-review-walrus-memory-mysten-nov2026.md` §9; `product-review-nephesh-ephemera-magesguild-nov2026.md` §8). Attributable-evidence fields for agent memory records.
+9. **Skill evaluation format** (`product-review-nvidia-auto-ontology-nov2026.md` §9; `product-review-skill-recorder-microsoft-nov2026.md` §8). Baseline-versus-skill uplift per agent, judge plus mocks.
+10. **Test input for the claim-checking agents** (`product-review-maria-1b-hypergqe-nov2026.md` §7). The model card claims exceed the evidence; a good fixture.
+11. **Discovery sources** (`product-review-mlops-community-content-nov2026.md` §7). Practitioner talks as non-academic evidence for the agent-failure sections.
+
+**Novelty:** none of the reviewed repos pre-empts Symphysis. Carrel and the Cloudflare skill are the nearest in retrieval and in structured agent review.
+
+## Update, 2026-11-01 (follow-ups: ontology-sql-eval, Agent Substrate, TokenEconomizer full text)
+
+1. **Refusal rule for panel verdicts** (`product-review-nvidia-ontology-sql-eval-nov2026.md` §8.1, §9): no panel verdict when more than 5% of agent calls errored or returned nothing; list unfinished agent runs from the dispatched set. Symphysis's own incident with a silently skipped agent class (RAG permission bug) is the same failure.
+2. **Egress-gateway pattern for panel tools** (`product-review-agent-substrate-nov2026.md` §8.2, §9): keys held by a gateway, not by the agent process, with a destination allowlist.
+3. **Evidence-gated retirement of agent-library entries** (`product-review-tokeneconomizer-microsoft-nov2026.md` §12): a library entry stays only while it is confirmed on separate runs; a contradiction outweighs a confirmation.
+
+## Update, 2026-11-01 (second pass over older reviews)
+
+Older reviews that discuss this repo but were not yet cited here. Source reviews are in `project-veritas/docs/research/Work-in-progress/reviews/`.
+
+1. **Richer Agent Card format** (`product-review-openworker-aug2026.md` §9.4): persona files with a strict parser and a `recommends` list (connector, reason, tier) to say why an agent wants a tool. Medium priority at the next Agent Card schema revision.
+2. **Default-deny, expiring permissions with a commit budget** (`product-review-partmode-aug2026.md` §2.2, §4.3, §6): bound how many survey responses or tool calls an agent may commit. Fits the enforced permissions already declared per agent.
+3. **Skill and card scanning** (`product-review-ai-infra-guard-aug2026.md` §6.6): the nine-category skill risk taxonomy as a pre-load check for library agents (a card is untrusted input, rule 32).
+4. **Hermetic web UI tests** (`product-review-openworker-aug2026.md` §9.5): Playwright against a mocked model layer, so the web UI suite runs in CI without a live model.
+5. **API scope check and breaking-change gate** (`product-review-old-coder-aug2026.md`, API section) for the FastAPI surface at the next contract change.
+6. **Typed-error self-repair** (`product-review-envharness-aug2026.md` §4.3) for malformed agent responses: feed the validator error back in a bounded retry and count retries.
+7. **Cold-start cost of coding agents** (`product-review-graft-aug2026.md` §9): trial a repository map on this repo; compare tool calls on 20 own questions before adopting.
+
+Novelty: none of these pre-empts the panel-based elicitation work. Not read for this target: non-borrow sections.
+
+## Update, 2026-11-01 (six repos: Floorplan, MCPJungle, Incognide, Coddy Agent, ub-mode, OvertChat)
+
+1. **Memory for panel agents as a restricted child agent** (`product-review-coddy-agent-nov2026.md` §8 item 1): recall is read-only; only a separate logged step can persist; no shell or filesystem tools. Unattended panel runs reject an unanswerable permission prompt (item 3 there).
+2. **Approval queue for agent-proposed memory** (`product-review-incognide-nov2026.md` §8 item 3).
+3. **One MCP endpoint with a tool group per agent card** (`product-review-mcpjungle-nov2026.md` §8 item 1, §9).
+4. **Read-only Ask over the panel viewer and a code map of the React and FastAPI app** (`product-review-floorplan-nov2026.md` §8 item 5, §9).
+5. **Mutation testing of the Bayesian BWM and AHP solver tests** (`product-review-ub-mode-nov2026.md` §9).
+6. **Search with a free fallback chain and typed provider failures** for panel agents that search (`product-review-overtchat-nov2026.md` §8 item 3).
+
+Novelty: none pre-empts the panel-based elicitation work. Not read: non-borrow sections.
+
+## Update, 2026-11-02 (Kanzo, Elephant-Goldfish Model)
+
+1. **Atomic claim for panel work** (`product-review-kanzo-nov2026.md` §8): panel agents draw questions from one SQLite table with `BEGIN IMMEDIATE`; no question is answered twice, and the outcome per draw is typed.
+2. **A zero-context panel role** (`product-review-elephant-goldfish-model-nov2026.md` §8): one panel member reads only the question text and the answer, with no panel history, and restates what was asked; compare with the panel's own consistency checks. EGM's own effect is unmeasured, so treat it as a condition to test.
+
+## Update, 2026-11-02 (literature check: hallucination, verification, expert deference)
+
+1. **Faithfulness checks for generated survey text.** Hallucination Survey, Ji et al., 2023, DOI 10.1145/3571730: overlap metrics correlate poorly with human judgement of hallucination, and entailment-based checks fail in their own ways. For every synthesised statement, keep the source passage beside it and test faithfulness (supported by that passage) separately from factuality (true in the world); do not trust a single automatic score.
+2. **Independent reviewer with a fresh context.** Rethinking Verification in Agent Harnesses, Zhang et al., 2026, arXiv:2610.34577 (preprint): a separate critic added 5.9 to 9.5 points on Terminal-Bench, more than reminders or completion gates. The review agent in the survey pipeline should be a different instance with its own context and read-only access to the evidence store; log it as `not run` when it fails.
+3. **Order of presentation affects reviewers.** Who's Aligned to Whom, Herdagdelen, 2026 (preprint, no identifier in the file): experts chose the agent's lean on 86% of four analytical decisions. Show the screening verdict after the reviewer's own judgement, or show dissenting agents next to it, and record which was seen first.
+4. **Separate search evaluator and final evaluator.** The Agentic Scientist, Lange et al., 2026, arXiv:2610.18933 (preprint): campaigns use a search evaluator and a distinct final evaluator plus an independent review agent. Apply the same split to agent-ranked paper lists (tune on one set, score on another).
+5. **No change needed:** the sparse-retrieval and chunking items in the 2026-11-01 sections still stand; the six new text-to-SPARQL papers do not apply here.
+
+
+## Update, 2026-11-07 (Nov-7 batch: 32 reviews)
+
+1. **Claim check on AI-written survey text** (`product-review-incarnamind-nov2026.md` §9): check each sentence against the cited paper's text, with the verdict set (supported, unsupported, not found, contradicted, not checked, needs re-check) and the "never promises" list.
+2. **Paper ingestion front end** (`product-review-pagesift-nov2026.md` §9): candidate PDF-to-Markdown step; test against the current extraction on a fixed set of 50 papers, hand-checked per rule 33.
+3. **Paper selection and screening design** (`product-review-scientist-world-nov2026.md` §9): the Scout component (arXiv selection, ranking, category balance) as a source of design choices, not code. Headline claims in that paper are narrower than its abstract; cite as preprint only.
+4. **Run memory** (`product-review-taos-nov2026.md` §9): hybrid retrieval and a store of session digests with lessons suits per-run memory; `product-review-memorilla-nov2026.md` §9 is the latent-memory contrast (exact criteria names and scores would be lost; low priority).
+5. **Run vocabulary** (`product-review-dsh-superagent-prototype-nov2026.md` §9): one panel round as a Ticket with a Mandate over a fixed agent card.
+6. **Audit trail of agent runs** (`product-review-agentplay-nov2026.md` §9): summarise runs the same way for the survey audit trail.
+7. **Criteria hierarchies with justified edges** (`product-review-os-taxonomy-nov2026.md` §9): typed nodes, strength and reason per edge, provenance per node, as the output shape for BWM or AHP trees.
+8. **Evidence span per claim** (`product-review-ontosmith-nov2026.md` §9): no claim written without a quote and offset.
+9. **Entity extraction from German or Spanish sources** (`product-review-sauerkrautlm-glinerel-nov2026.md` §9): CPU-fast extractor; licence is non-OSI, check first.
+10. **Screening decisions with probabilities** (`product-review-liquid-d1-3b-nov2026.md` §9): include or exclude per criterion with a calibrated probability, tested against hand verdicts.
+11. **Generic-phrasing screen** (`product-review-facebook-skills-nov2026.md` §9): the humaniser pattern as an author-style checker for generated text. Spoken elicitation input (`product-review-37studio-nov2026.md` §9) only if expert interviews are added.
+12. **Scheduled runs** (`product-review-windmill-nov2026.md` §9): only if Symphysis gains scheduled multi-agent runs.
+
+Novelty: not applicable. Not read: non-borrow sections. Nothing was installed or run for these reviews; claims in them come from the repos' own text unless a review says otherwise.
+
+## Update, 2026-11-08 (Nov-8 batch: 10 reviews)
+
+1. **Retrieval backend test** (`product-review-txtai-neuml-nov2026.md` §9): a txtai index per review (BM25 plus dense, cross-encoder rerank, SQL filters) as a drop-in test of whether better retrieval changes panel findings, at equal tokens; record backend and model digests. Topic modelling over its graph for corpus themes.
+2. **Citation viewer and weak-evidence warning** (`product-review-kotaemon-cinnamon-nov2026.md` §9): show the source page with the supporting passage highlighted and flag low-relevance evidence; test whether the warning changes how reviewers treat weak passages. Ageing project, take the ideas not the code.
+3. **Typeset report export** (`product-review-kami-tw93-nov2026.md` §9): schema-first content, page contract and a check that every number in the PDF traces to the run record; font licence caveat for Chinese output.
+4. **Evidence store shape** (`product-review-auto-ontology-mcp-gogoymh-nov2026.md` §9): sources, passages with quote, concepts with typed links, provenance per record; compare with how Symphysis stores quotes (low to medium).
+5. **Panel with a verifier** (`product-review-companyos-kortix-nov2026.md` §9; `product-review-agentpilot-hkuds-nov2026.md` §9): a separate verifier session confirms done; proposer and worker split; vocabulary only, no code.
+
+Novelty: not applicable. Not read: non-borrow sections. Nothing was installed or run for these reviews; claims in them come from the repos' own text unless a review says otherwise.
+
+## Update, 2026-11-13 (Nov-13 batch: 26 reviews)
+
+1. **Retrieval baseline menu** (`product-review-rag-ramakm-nov2026.md` §8, §9): 39 runnable notebooks (fusion, reranking, HyDE, compression, hierarchical indices, CRAG, Self-RAG, RAPTOR, GraphRAG variants) as a spec for the baseline ladder; wrap the chosen ones in our harness instead of building each from scratch, compare at equal tokens. Evaluation notebooks feed the hand-QA queue, never the verdict.
+2. **Groundedness check on cited survey statements** (same review §9): the grader and fact-check step maps onto Symphysis's cited statements.
+3. **Exact state forking for panels** (`product-review-flide-omnijev-nov2026.md` §8, arXiv:2610.42148 (preprint)): fork a panel at a decision point and compare branches with flip rate and total-variation distance.
+4. **Scorer mutation test** (`product-review-code-verification-google-deepmind-nov2026.md` §8): plant known-wrong and known-right findings and require the screening scorer to treat them correctly before any run.
+5. **Plan review surface** (`product-review-plannotator-backnotprop-nov2026.md` §8): an annotate-and-approve interface for the hand-QA queue; ideas only.
+6. **Traces** (`product-review-openlit-nov2026.md` §8): gen_ai.* spans for panel runs.
+7. **Do not copy** books or PDFs from `product-review-ai-engineering-ramakm-nov2026.md` (copyright, §3).
+
+Novelty: not applicable. Not read: non-borrow sections. Nothing was installed or run for these reviews; claims in them come from the repos' own text unless a review says otherwise. Reviews are in `project-veritas/docs/research/Work-in-progress/reviews/`.
+
+## Update, 2026-11-13 (gap batch)
+
+Planted-item screening smoke tests and replay for deterministic re-screening (`product-review-airweave-airweave-ai-nov2026.md` section 9); wiki-style synthesis with citations, conversation fork and rewind, confirmed long-term memory (`product-review-weknora-tencent-nov2026.md` section 9); source-type phrasing for peer-reviewed versus preprint evidence (`product-review-slack-knowledge-assistant-airweave-nov2026.md`).

@@ -28,3 +28,48 @@ This also covers the plain-text substitute: a bare `--` or ` -- ` used as a sent
 Exception, not a loophole: `--` as the LaTeX en-dash convention for numeric ranges in a bibliography or citation (page ranges, volume--issue, e.g. `513--526`) is a typesetting convention, not a connective, and is unaffected by this rule.
 
 Before finishing any document, commit message, or long response written as Dan, check it for `—` and for standalone ` -- ` outside citation/reference-list ranges, and rewrite every hit found.
+
+## Dan's Own Edits, 28 Nov 2026: Colons, Definitions and Tone (mandatory)
+
+From his corrections to a status email to Bensalem ("see how I prefer writing ... my resistance to you using : or em
+dashes or making : as new em dash and your stupid tone that I dont like"). Mirrored in `project-veritas`,
+`project-cogtwins`, every companion repo, `coder-with-vibes-taylor-francis`, `ec-council` and `sage-blogs`. Change all together.
+
+- **A colon inside a running sentence is an em dash in disguise, and it goes.** He rewrote "two controls for it: a
+  random change ..." as "two controls for it i.e. a random change ...", "practice questions: which answers were right
+  ..." as "practice questions checking which answers were right ...", and "two comparisons as the main results: the
+  loop against ..." as "two comparisons as the main results in which the loop is compared with ...". Join with "i.e.",
+  "such as", "in which", "namely", a participle, or start a new sentence.
+- **A colon survives in two places only**, the lead-in line right before a bulleted list ("On the Kelmarsh set, out of
+  192 answers we got:") and inside a list item to attach its value ("the starting model: 43 correct").
+- **No headings or bold subsections in emails and letters.** Plain paragraphs; bullets only for a real list. He: "I
+  fucking hate it when you make these stupid subsection in emails."
+- **Define every term at first use, in plain words, for a reader who does not follow the daily work.** Which model,
+  which method (LoRA training, weight edit), how a tool runs (for example a Claude Code agent with Opus through the
+  OpenRouter API, in a sandbox), what each control does and why, what "checked by hand" and "right by luck" mean, with
+  an example. In a results list every item names the model and the method in full; he marked each bare label ("weight
+  edit", "training loop", "random changes") with "clarify". Clear beats short here.
+- **Name the real thing**, for example "the VKG with SLM Agent study paper draft", not "the VKG study".
+- **Tone is plain and collegial, in his voice.** No announcing ("I should state plainly", "to be clear"), no salesy or
+  dramatic framing, no meta comments about the email itself. With Bensalem he opens "Writing you to keep you updated on
+  the latest happenings of the experiment."
+- **Before sending anything written as Dan**, search the draft for ":" and keep only the two allowed uses, search for
+  "—", "--" and bold text, and check that every technical label was explained the first time it appears.
+
+## Updates to Co-Authors: Summary, Plots, Then Details (mandatory, 28 Nov 2026)
+
+Bensalem, 28 Nov 2026, after a long status email: "Can you quickly generate a plot on the improvement cause there is no
+way i could read all of that. If you can just from now on send a summary not exceeding 5 lines and then you send the
+actual message." Dan made this the standing order for every progress update to a co-author or supervisor, by email or
+as a written status report.
+
+1. **Executive summary first, five lines at most.** The result with its key numbers, and what comes next. Same style
+   rules as everywhere (no headings, no mid-sentence colons, terms in plain words).
+2. **Then plots, two to four**, attached or inline, built by the repo's figure script from frozen result files and looked
+   at before sending (`readme-and-figures.md`, `diagrams.md`). One plot per message idea, for example the headline
+   comparison, the progress over rounds, and the result on each test set.
+3. **Then the details**, written in full in the explained style of "Dan's Own Edits, 28 Nov 2026" above.
+
+When the reader asks for the short form only, send the summary and the plots, and keep the details for a later
+message. In Gmail, remove the "Tab to improve, Esc to dismiss" suggestion node from the body before sending, since it once
+swallowed the first words of a paragraph.

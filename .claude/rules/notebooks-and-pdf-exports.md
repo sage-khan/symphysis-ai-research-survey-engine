@@ -4,7 +4,7 @@
 nothing else, with a PDF export made automatically, as in Muhammad Rashid's `shap_bpt_tests` (one PDF per experiment
 linked from the README). "Make our life easy." The README is kept up to date with every change. Mirrored in
 `project-veritas`, `project-cogtwins`, `a2a-mcp-pqc`, `ontology-extraction-llm-pdf`, `inverse-GNN-attack-defence`,
-`trustrouter`, `vkg-agentic-wind-qa`, `fca-guided-ontology-gen-llms`, `agenticai-polyglot-dataops-security`,
+`trustrouter`, `VKG4SCADA-Wind`, `fca-guided-ontology-gen-llms`, `agenticai-polyglot-dataops-security`,
 `symphysis-ai-research-survey-engine`, `subskill-subrules` and `trustworthy-lnp-cryoem-xai`
 (`.claude/rules/notebooks-and-pdf-exports.md` in each). Change all together. Reference implementation:
 `trustworthy-lnp-cryoem-xai/notebooks/` (`nbtools.py`, `export_pdf.py`, `requirements-notebooks.txt`, N00 to N09).

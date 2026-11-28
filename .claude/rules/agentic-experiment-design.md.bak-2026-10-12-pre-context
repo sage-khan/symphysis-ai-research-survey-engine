@@ -1,0 +1,66 @@
+# Agentic Experiment Design (standing rule, from 2026-10-11)
+
+Applies to every new experiment in project-veritas and family repos: FCA, Symphysis, VKG, ontology generation,
+CSV handling, document processing. Detail, ladders and report template: skill `agentic-experiment-design`.
+Full design document: `~/ProgramFiles/project-veritas/docs/guides/agentic-experiment-design.md`.
+
+## Build
+
+1. **Agentic by default.** Planner, executors, QA agent fed by real tool output (lint, engine load, SQL, SPARQL,
+   coverage). One shared shape across experiments; only executors, tools and score differ.
+2. **Deterministic first.** Anything a rule, parser, profiler or script can do is code, not an LLM: profiling, type
+   maps, prefixes, merge and dedup, lint, scoring, obvious repairs, null normalisation. Use an LLM only where rules
+   cannot decide, and log why.
+3. **Make it work, then compare.** First get the best system running on the calibration site, then freeze, then
+   ablate. Give small models rules, skills, retrieval, few-shot and tools before judging them.
+4. **Best model per role**, from the local roster; test licensed and open models, licence type is an axis. The
+   user picks the model, VERITAS recommends.
+5. **Research before design.** Literature check through connectors, web and browser. Save every source used to
+   `project-veritas/misc/` and log it in `misc/SOURCES.md` before reading it. Report what could not be fetched.
+6. **Never fabricate** values, sources or numbers. Mark what is unverified. If the user is wrong on the evidence,
+   say so in chat.
+
+## Measure honestly
+
+7. **Ladder.** Pick rungs from the skill's baseline ladder and pre-register them. Always include an equal-token
+   control (repeated sampling with the verifier) and a tool-less reflection control before claiming a multi-agent gain.
+8. **Three scores:** as written, after deterministic repair, after LLM repair. Manual repair by us is a
+   diagnostic, never a result.
+9. **Typed outcomes.** Every run is success, model failure, harness error, timeout, excluded or repaired (which
+   kind). A harness error never counts as a model failure. Retries are bounded and counted.
+10. **Investigate every failure.** Read the artefact, find the cause, fix the system if fixable. Never accept a
+    zero from a script verdict alone. Back up failed experiments, do not delete them.
+11. **No cheating.** No gold-derived hints in prompts, no probes visible to builders or optimisers, calibrate and
+    optimise on a different site from the test, no dummy values. Post-hoc changes are labelled.
+12. **Equal-compute honesty.** Claims are made at equal token budget or with cost beside them. Reasoning tokens
+    count. Report optimiser tokens separately and the break-even in runs.
+13. **Explainability.** Log every agent output, tool call, tool result and source chunk so each decision traces to
+    its cause. Disclose the harness (rules, skills, tools, loops, budgets) with every result.
+
+## Run
+
+14. **Hardware disclosed** with every number: CPU, RAM, GPU and VRAM, driver, engine and version, model tag,
+    digest, quantisation, context, parallel slots. The run row carries an engine fingerprint.
+15. **Hosted APIs are allowed** when the model does not fit or local is too slow, budget at most 100 EUR per year
+    unless the user says otherwise. Label every hosted run (provider, model, date, reason) and say it was not
+    local. Never send NADARA or any secret or restricted data to an API.
+16. **Prefer the veritas server** for heavy or long work (see project-veritas `gitops.md` 6.7). Check the GPU is free first, since
+    other jobs share it. Never mix engines inside one comparison.
+17. **Do not buy memory first.** Before recommending more VRAM or RAM, try in order: fewer tokens and prefix reuse,
+    fewer slots or smaller context, MoE expert offload (`llama-server --n-cpu-moe`), CPU/GPU hybrid runtimes
+    (Colibri, KTransformers) after a measured check, hosted API for public data. Lossy KV eviction is not a default
+    on extraction tasks. Quantisation changes the model: each one is its own row.
+18. **Do not start Docker or install vLLM or SGLang** for a study unless a measured bottleneck needs it.
+
+## Document
+
+19. **Experiment record** (`experiment-record.md`) is opened at design time and appended at every run, fix and
+    decision. Paper sections are drafted from it.
+20. **Everything documented:** environment, pipeline, attempts, failures, strengths, limits, outputs, in `.md`.
+    No PII, keys or secrets. Changelog entries for implementation changes.
+21. **Order of work:** research, build, make it work, freeze and pre-register, run test sites, ablate, add
+    decision layer, update the record at each step.
+
+## Limits
+
+Never more than 2 subagents at once without asking (CLAUDE.md). Repo reviews are done directly, not through agents.
