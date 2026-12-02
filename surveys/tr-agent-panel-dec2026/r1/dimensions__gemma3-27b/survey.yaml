@@ -1,0 +1,47 @@
+id: tr-agent-panel-dec2026-r1-dimensions__gemma3-27b
+title: 'Expert panel on storing construction records: Trust and importance dimensions'
+description: Round 1 of 2. Best-Worst comparison answered independently by each panel
+  member.
+instrument: bwm
+instrument_params:
+  dimensions:
+  - Q
+  - PT
+  - V
+  - K
+  - L
+  - C
+  dimension_labels:
+    Q: Quality
+    PT: Provenance Trust
+    V: Verification Strength
+    K: Corroboration
+    L: Regulatory requirement level
+    C: Criticality
+  dimension_descriptions:
+    Q: 'Is the data technically sound: accurate, complete, consistent? Example: in
+      a concrete strength report, Quality means the recorded value (e.g., 30 MPa)
+      reflects the physical test and no mandatory field is missing. Higher Q = cleaner,
+      more reliable data.'
+    PT: 'Can the producer be trusted: identity, credentials, reputation? Example:
+      a structural assessment issued by a chartered senior engineer carries higher
+      Provenance Trust than one from an unverified technician. Higher PT = a more
+      credible, accountable source.'
+    V: 'Is there technical evidence of authenticity: digital signatures, hashes, audit
+      trails? Example: a digitally signed, timestamped electronic invoice has higher
+      Verification Strength than an unsigned PDF. Higher V = stronger technical proof
+      of integrity.'
+    K: 'Have multiple independent parties confirmed the information? Example: a milestone
+      report separately signed off by contractor, project manager, and external auditor
+      has high Corroboration. Higher K = more independent parties corroborate the
+      record.'
+    L: 'Do laws, building codes, or regulations require high-integrity storage of
+      this data? Example: fire-safety certificates carry a high requirement level
+      because failure to prove their integrity creates liability. Higher L = stronger
+      regulatory requirement for integrity.'
+    C: 'How severe are the consequences if the data is wrong, corrupted, or missing?
+      Example: an error in load-bearing calculations has extreme Criticality; an error
+      in an interior paint specification does not. Higher C = more severe consequences
+      of error.'
+  require_bwm_consistency: true
+created_at: '2026-12-02T00:00:00+00:00'

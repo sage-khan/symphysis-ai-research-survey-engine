@@ -1,0 +1,30 @@
+id: tr-agent-panel-dec2026-r1-provenance__qwen3next-80b
+title: 'Expert panel on storing construction records: Provenance Trust constituents'
+description: Round 1 of 2. Best-Worst comparison answered independently by each panel
+  member.
+instrument: bwm
+instrument_params:
+  dimensions:
+  - Source
+  - Chain
+  - History
+  dimension_labels:
+    Source: Source credentials
+    Chain: Custody chain
+    History: Historical track record
+  dimension_descriptions:
+    Source: 'Does the producer have the professional or legal standing to issue this
+      data? Example: a structural safety report signed by a chartered engineer has
+      high Source credentials; the same report from an uncertified intern does not,
+      regardless of technical correctness. Higher Source = a more qualified, accountable
+      issuer.'
+    Chain: 'Can it be shown that the data was not altered between creation and receipt?
+      Example: a BIM model delivered through a secure, timestamped common data environment
+      has a strong chain; one forwarded through unencrypted email does not. Higher
+      Chain = better-evidenced, safer handling.'
+    History: 'Has this source repeatedly produced accurate records over time? Example:
+      a concrete supplier with hundreds of clean laboratory histories scores high;
+      an unknown subcontractor implies higher residual risk. Higher History = a longer
+      record of demonstrated reliability.'
+  require_bwm_consistency: true
+created_at: '2026-12-02T00:00:00+00:00'

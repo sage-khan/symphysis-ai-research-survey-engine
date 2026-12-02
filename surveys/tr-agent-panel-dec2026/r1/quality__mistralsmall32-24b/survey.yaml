@@ -1,0 +1,28 @@
+id: tr-agent-panel-dec2026-r1-quality__mistralsmall32-24b
+title: 'Expert panel on storing construction records: Quality clusters'
+description: Round 1 of 2. Best-Worst comparison answered independently by each panel
+  member.
+instrument: bwm
+instrument_params:
+  dimensions:
+  - IQ
+  - CQ
+  - RQ
+  dimension_labels:
+    IQ: Intrinsic Quality
+    CQ: Contextual Quality
+    RQ: Representational Quality
+  dimension_descriptions:
+    IQ: 'Is the data correct at its source? Covers accuracy, validity, and uniqueness.
+      Example: a material delivery note has high IQ if the recorded steel weight matches
+      the scale reading and uses correct units. Higher IQ = more correct at the point
+      of creation.'
+    CQ: 'Is the data fit for the task: complete and timely? Example: a daily progress
+      report has high CQ if it covers all active zones and is submitted within 24
+      hours. Higher CQ = more complete and more current.'
+    RQ: 'Is the data consistent across sources and systems? Example: a payment milestone
+      has high RQ if the completion percentage in the contractor''s invoice matches
+      the value in the common data environment. Higher RQ = fewer contradictions between
+      systems.'
+  require_bwm_consistency: true
+created_at: '2026-12-02T00:00:00+00:00'

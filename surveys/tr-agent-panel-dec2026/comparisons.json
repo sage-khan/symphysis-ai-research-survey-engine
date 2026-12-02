@@ -1,0 +1,128 @@
+[
+ {
+  "id": "dimensions",
+  "name": "Trust and importance dimensions",
+  "question": "Which of the six dimensions is most important when deciding whether data warrants high-integrity (ledger-anchored) storage, and which is least important?",
+  "dimensions": [
+   "Q",
+   "PT",
+   "V",
+   "K",
+   "L",
+   "C"
+  ],
+  "labels": {
+   "Q": "Quality",
+   "PT": "Provenance Trust",
+   "V": "Verification Strength",
+   "K": "Corroboration",
+   "L": "Regulatory requirement level",
+   "C": "Criticality"
+  },
+  "descriptions": {
+   "Q": "Is the data technically sound: accurate, complete, consistent? Example: in a concrete strength report, Quality means the recorded value (e.g., 30 MPa) reflects the physical test and no mandatory field is missing. Higher Q = cleaner, more reliable data.",
+   "PT": "Can the producer be trusted: identity, credentials, reputation? Example: a structural assessment issued by a chartered senior engineer carries higher Provenance Trust than one from an unverified technician. Higher PT = a more credible, accountable source.",
+   "V": "Is there technical evidence of authenticity: digital signatures, hashes, audit trails? Example: a digitally signed, timestamped electronic invoice has higher Verification Strength than an unsigned PDF. Higher V = stronger technical proof of integrity.",
+   "K": "Have multiple independent parties confirmed the information? Example: a milestone report separately signed off by contractor, project manager, and external auditor has high Corroboration. Higher K = more independent parties corroborate the record.",
+   "L": "Do laws, building codes, or regulations require high-integrity storage of this data? Example: fire-safety certificates carry a high requirement level because failure to prove their integrity creates liability. Higher L = stronger regulatory requirement for integrity.",
+   "C": "How severe are the consequences if the data is wrong, corrupted, or missing? Example: an error in load-bearing calculations has extreme Criticality; an error in an interior paint specification does not. Higher C = more severe consequences of error."
+  }
+ },
+ {
+  "id": "quality",
+  "name": "Quality clusters",
+  "question": "Quality is decomposed into three clusters following ISO/IEC 25012. Which cluster is most important for a high-integrity construction record, and which is least important?",
+  "dimensions": [
+   "IQ",
+   "CQ",
+   "RQ"
+  ],
+  "labels": {
+   "IQ": "Intrinsic Quality",
+   "CQ": "Contextual Quality",
+   "RQ": "Representational Quality"
+  },
+  "descriptions": {
+   "IQ": "Is the data correct at its source? Covers accuracy, validity, and uniqueness. Example: a material delivery note has high IQ if the recorded steel weight matches the scale reading and uses correct units. Higher IQ = more correct at the point of creation.",
+   "CQ": "Is the data fit for the task: complete and timely? Example: a daily progress report has high CQ if it covers all active zones and is submitted within 24 hours. Higher CQ = more complete and more current.",
+   "RQ": "Is the data consistent across sources and systems? Example: a payment milestone has high RQ if the completion percentage in the contractor's invoice matches the value in the common data environment. Higher RQ = fewer contradictions between systems."
+  }
+ },
+ {
+  "id": "provenance",
+  "name": "Provenance Trust constituents",
+  "question": "Provenance Trust is decomposed into three constituents. Which constituent is most important, and which is least important?",
+  "dimensions": [
+   "Source",
+   "Chain",
+   "History"
+  ],
+  "labels": {
+   "Source": "Source credentials",
+   "Chain": "Custody chain",
+   "History": "Historical track record"
+  },
+  "descriptions": {
+   "Source": "Does the producer have the professional or legal standing to issue this data? Example: a structural safety report signed by a chartered engineer has high Source credentials; the same report from an uncertified intern does not, regardless of technical correctness. Higher Source = a more qualified, accountable issuer.",
+   "Chain": "Can it be shown that the data was not altered between creation and receipt? Example: a BIM model delivered through a secure, timestamped common data environment has a strong chain; one forwarded through unencrypted email does not. Higher Chain = better-evidenced, safer handling.",
+   "History": "Has this source repeatedly produced accurate records over time? Example: a concrete supplier with hundreds of clean laboratory histories scores high; an unknown subcontractor implies higher residual risk. Higher History = a longer record of demonstrated reliability."
+  }
+ },
+ {
+  "id": "verification",
+  "name": "Verification Strength evidence",
+  "question": "Verification Strength is decomposed into three forms of integrity evidence. Which form of evidence is most important for a high-integrity record, and which is least important?",
+  "dimensions": [
+   "Crypto",
+   "Audit",
+   "Diversity"
+  ],
+  "labels": {
+   "Crypto": "Cryptographic evidence",
+   "Audit": "Audit-trail completeness",
+   "Diversity": "Diversity of verification sources"
+  },
+  "descriptions": {
+   "Crypto": "Mathematical proof of integrity: digital signatures, hashes, public-key infrastructure. Example: a BIM model hashed at approval time reveals any subsequent silent modification. Higher Crypto = stronger mathematical proof that the bytes are unchanged.",
+   "Audit": "A complete chronology of who did what, and when. Example: a change-order request should record submission, architectural review, and owner sign-off timestamps; a missing stage undermines credibility. Higher Audit = a more complete, gap-free chronology.",
+   "Diversity": "Confirmation by multiple independent parties, which makes collusion costly. Example: a payment milestone carries more weight when contractor, inspector, and surveyor record matching progress. Higher Diversity = more independent confirmations."
+  }
+ },
+ {
+  "id": "intrinsic",
+  "name": "Intrinsic quality properties",
+  "question": "Three properties describe whether a record is correct at its source. Which property is most important for a high-integrity construction record, and which is least important?",
+  "dimensions": [
+   "Accuracy",
+   "Validity",
+   "Uniqueness"
+  ],
+  "labels": {
+   "Accuracy": "Accuracy",
+   "Validity": "Validity",
+   "Uniqueness": "Uniqueness"
+  },
+  "descriptions": {
+   "Accuracy": "The recorded value agrees with a reference measurement, within the tolerance. Example: the wall position in the model is within 10 mm of the site survey.",
+   "Validity": "Every value has the right format and unit and lies in the permitted range. Example: a concrete strength is given in MPa and lies within the range of the specified class.",
+   "Uniqueness": "The record is not a duplicate of another record. Example: one delivery note per delivery, not two with different numbers."
+  }
+ },
+ {
+  "id": "contextual",
+  "name": "Contextual quality properties",
+  "question": "Two properties describe whether a record is fit for its task. Which property is more important for a high-integrity construction record (Best), and which is less important (Worst)?",
+  "dimensions": [
+   "Completeness",
+   "Timeliness"
+  ],
+  "labels": {
+   "Completeness": "Completeness",
+   "Timeliness": "Timeliness"
+  },
+  "descriptions": {
+   "Completeness": "All required fields are filled. Example: an inspection report names the element, the inspector, the date and the result.",
+   "Timeliness": "The record is recent enough for its use. Example: a progress report is submitted within 24 hours of the works it describes."
+  }
+ }
+]
