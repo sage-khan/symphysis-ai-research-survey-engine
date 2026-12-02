@@ -140,6 +140,7 @@ def main() -> None:
             continue
         surveys = sorted(p for p in round_dir.iterdir() if p.is_dir() and p.name.endswith(f"__{slug}"))
         checked = False
+        failed_in_row = 0
         for sd in surveys:
             for cp in sorted((sd / "agents").glob("*.json")):
                 card = load_card(cp)
@@ -148,6 +149,12 @@ def main() -> None:
                 wait_until_free()
                 e = run_agent(sd, cp, ledger)
                 log(f"{sd.name} {card.agent_id}: {e['outcomes']} {e.get('error', '')}")
+                failed_in_row = failed_in_row + 1 if set(e["outcomes"]) == {"harness_error"} else 0
+                if failed_in_row >= 2:
+                    # Two agents in a row with only harness errors (model not loadable, server down): stop this
+                    # model instead of recording the same failure for every remaining agent; fix, then resume.
+                    log(f"STOP {model}: two agents in a row with only harness errors; fix and resume")
+                    break
                 if not checked:
                     g = gpu_check(model)
                     with (ROOT / "runs" / f"{a.round}-gpu-checks.jsonl").open("a") as f:
