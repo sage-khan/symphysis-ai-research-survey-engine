@@ -15,7 +15,15 @@ threshold, formula or parameter value, the name of the method, earlier results, 
 knowledge repository). The "example of how an expert might choose" sentences of the human questionnaire, which name
 a specific criterion as best or worst, are left out (see the pre-registration, open decision 5).
 
-Usage (from the repository root): python3 scripts/build_trustrouter_agent_panel_dec2026.py
+Round 2 (Delphi): one card per round-1 agent and repeat that has an accepted round-1 answer (id suffix -r1, -r2,
+-r3, one repeat, the seed of that round-1 repeat, the round-1 DID, no configuration self-check), instrument bwm_delphi,
+the agent's own round-1 answers inline in survey.yaml, and the group feedback rendered in plain words from a JSON file
+of group numbers (made from the round-1 fit by make_group_feedback.py in the trustrouter repo). A repeat with no
+accepted round-1 answer gets no round-2 card; it is listed in r2-manifest.json.
+
+Usage (from the repository root):
+    python3 scripts/build_trustrouter_agent_panel_dec2026.py                 (round 1)
+    python3 scripts/build_trustrouter_agent_panel_dec2026.py r2 FEEDBACK.json (round 2, after round 1 is checked)
 Author: Muhammad Danyal Khan.
 """
 
@@ -255,8 +263,105 @@ def sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def pct(x: float) -> str:
+    return f"{100 * x:.0f}%"
+
+
+def render_feedback(cmp: dict, fb: dict) -> str:
+    """Plain-language group result of round 1 for one comparison. Numbers come from the feedback file only."""
+    codes, labels = cmp["dimensions"], cmp["labels"]
+    if fb["codes"] != codes:
+        raise ValueError(f"feedback codes {fb['codes']} do not match comparison {cmp['id']} {codes}")
+    order = sorted(range(len(codes)), key=lambda i: -fb["mean"][i])
+    lines = [f"{fb['n_answers']} first-round answers were pooled. The group weight is the share of importance the "
+             f"group gives each criterion (the {len(codes)} weights add up to 100%). The range is where the group "
+             "value lies with 95% probability. The last two numbers are the share of answers that named the "
+             "criterion most important and least important."]
+    for i in order:
+        c = codes[i]
+        lo, hi = fb["ci95"][i]
+        lines.append(f"- {c} ({labels[c]}): group weight {pct(fb['mean'][i])} (range {pct(lo)} to {pct(hi)}); "
+                     f"named most important in {pct(fb['best_share'][c])} of answers, least important in "
+                     f"{pct(fb['worst_share'][c])}.")
+    return "\n".join(lines)
+
+
+def round1_answers(sd: Path) -> dict:
+    """Accepted round-1 answers of every agent in one round-1 survey folder, {agent_id: {sample: payload}}."""
+    out = {}
+    for cp in sorted((sd / "agents").glob("*.json")):
+        aid = json.loads(cp.read_text())["agent_id"]
+        res = sd / "agents" / aid / "result.json"
+        if not res.exists():
+            continue
+        r = json.loads(res.read_text())
+        for o in r.get("sample_outcomes", []):
+            if o["outcome"] == "success" and o.get("accepted_index") is not None:
+                p = r["accepted_payloads"][o["accepted_index"]]
+                keep = ("best", "worst", "best_to_others", "others_to_worst", "reasoning")
+                out.setdefault(aid, {})[str(o["sample_idx"])] = {k: p[k] for k in keep if k in p}
+    return out
+
+
+def build_round2(feedback_file: Path) -> tuple:
+    if any((OUT / "r2").rglob("result.json")):
+        raise SystemExit("round 2 already has results; refusing to rebuild over them (move the folder first)")
+    feedback = json.loads(feedback_file.read_text())
+    manifest, missing = [], []
+    for cmp in COMPARISONS:
+        text = render_feedback(cmp, feedback[cmp["id"]])
+        for model, slug, max_tokens in MODELS:
+            sid = f"{cmp['id']}__{slug}"
+            answers = round1_answers(OUT / "r1" / sid)
+            d = OUT / "r2" / sid
+            (d / "agents").mkdir(parents=True, exist_ok=True)
+            params = survey_params(cmp)
+            params.update(round1_answers=answers, group_feedback=text)
+            survey = {
+                "id": f"{RUN_ID}-r2-{sid}",
+                "title": f"Expert panel on storing construction records: {cmp['name']} (second round)",
+                "description": "Round 2 of 2 (Delphi). Each panel member sees its own first-round answer and the "
+                               "anonymised group result, and keeps or revises its answer.",
+                "instrument": "bwm_delphi",
+                "instrument_params": params,
+                "created_at": "2026-12-02T00:00:00+00:00",
+            }
+            (d / "survey.yaml").write_text(yaml.safe_dump(survey, sort_keys=False, allow_unicode=True), encoding="utf-8")
+            (d / "rulefile.md").write_text(comparison_rules(cmp), encoding="utf-8")
+            n = 0
+            for role_slug, role_name, role_desc in ROLES:
+                base = agent_id(slug, role_slug)
+                for k in range(3):
+                    if str(k) not in answers.get(base, {}):
+                        missing.append({"survey": f"r2/{sid}", "agent": base, "round1_sample": k})
+                        continue
+                    card = build_card(model, slug, max_tokens, role_slug, role_name, role_desc, qa_precheck=False,
+                                      seed=1 + k, repeats=1, suffix=f"-r{k + 1}", instrument="bwm_delphi")
+                    card.write(d / "agents" / f"{card.agent_id}.json")
+                    n += 1
+            manifest.append({"survey": f"r2/{sid}", "comparison": cmp["id"], "model": model, "agents": n})
+    return manifest, missing
+
+
+def write_manifest(rnd: str, manifest: list, extra: dict) -> None:
+    files = sorted(p for p in (OUT / rnd).rglob("*") if p.is_file())  # built fresh, so only the survey files
+    hashes = {str(p.relative_to(OUT)): sha256(p) for p in files}
+    hashes["config/prompts/expert_panel_system.txt"] = sha256(REPO_ROOT / "config/prompts/expert_panel_system.txt")
+    (OUT / f"{rnd}-manifest.json").write_text(json.dumps({"surveys": manifest, **extra, "sha256": hashes}, indent=1),
+                                              encoding="utf-8")
+
+
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
+    if len(sys.argv) > 1 and sys.argv[1] == "r2":
+        fb = Path(sys.argv[2])
+        manifest, missing = build_round2(fb)
+        write_manifest("r2", manifest, {"feedback_file": fb.name, "feedback_sha256": sha256(fb),
+                                        "no_round1_answer": missing})
+        n = sum(m["agents"] for m in manifest)
+        print(f"Built {len(manifest)} round-2 survey folders, {n} round-2 cards (one call each); "
+              f"{len(missing)} repeats without an accepted round-1 answer get no card")
+        return
     manifest = build_round1()
     (OUT / "comparisons.json").write_text(json.dumps(COMPARISONS, indent=1, ensure_ascii=False), encoding="utf-8")
     files = sorted(p for p in (OUT / "r1").rglob("*") if p.is_file())
