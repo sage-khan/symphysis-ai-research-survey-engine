@@ -15,6 +15,7 @@ from .agent_card import AgentCard, AgentCardError, load_card
 from .config import SurveyConfig
 from .instruments.ahp import AHPInstrument, build_full_matrix
 from .instruments.bwm import BWMInstrument
+from .instruments.bwm_delphi import BWMDelphiInstrument
 from .instruments.hierarchical_bwm import HierarchicalBWMInstrument
 from .policy.authorization import PermissionError_
 from .providers.base import ProviderError
@@ -42,7 +43,12 @@ from .spawning import pipeline as agent_pipeline
 # Enhancements) means adding a new Instrument implementation plus a
 # _solve_<name> function below and one new entry here; nothing else in
 # this module, in Agent, or in storage needs to change to support it.
-INSTRUMENTS = {"bwm": BWMInstrument(), "ahp": AHPInstrument(), "hierarchical_bwm": HierarchicalBWMInstrument()}
+INSTRUMENTS = {
+    "bwm": BWMInstrument(),
+    "bwm_delphi": BWMDelphiInstrument(),
+    "ahp": AHPInstrument(),
+    "hierarchical_bwm": HierarchicalBWMInstrument(),
+}
 
 
 def _load_human_responses(path: Path) -> List[Dict[str, Any]]:

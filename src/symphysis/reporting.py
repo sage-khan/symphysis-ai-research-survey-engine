@@ -121,6 +121,12 @@ _METHODOLOGY_TEXT = {
         "classical BWM linear program (Rezaei, 2015) for a consistency check, and combined "
         "across the panel with a hierarchical Bayesian model (Mohammadi and Rezaei, 2020)."
     ),
+    "bwm_delphi": (
+        "Second (Delphi) round of a Best-Worst Method comparison: each agent saw its own "
+        "first-round answer and the anonymised group result of the first round, then kept or "
+        "revised its answer and gave a reason. Responses were solved and pooled as in the "
+        "first round (Rezaei, 2015; Mohammadi and Rezaei, 2020)."
+    ),
     "ahp": (
         "Each agent independently completed an Analytic Hierarchy Process (AHP) pairwise "
         "comparison over every pair of criteria, on Saaty's 1-9 scale (Saaty, 1980). Each "

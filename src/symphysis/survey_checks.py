@@ -21,7 +21,7 @@ from .agent_card import load_card
 from .config import ConfigError, load_survey_config
 from .role_packs import get_role_pack_text
 
-KNOWN_INSTRUMENTS = {"bwm", "ahp", "hierarchical_bwm"}
+KNOWN_INSTRUMENTS = {"bwm", "bwm_delphi", "ahp", "hierarchical_bwm"}
 
 
 def _check_hierarchical_levels(levels: List[Dict[str, Any]]) -> List[str]:
