@@ -68,20 +68,21 @@ as a written status report.
 2. **Then plots, two to four**, attached or inline, built by the repo's figure script from frozen result files and looked
    at before sending (`readme-and-figures.md`, `diagrams.md`). One plot per message idea, for example the headline
    comparison, the progress over rounds, and the result on each test set.
-3. **Then the details**, written in full in the explained style of "Dan's Own Edits, 28 Nov 2026" above. For emails to
-   Rashid, Kwakye, Bensalem or the professors, the details go in an attached PDF instead (next section).
+3. **Then the details**, written in full in the explained style of "Dan's Own Edits, 28 Nov 2026" above. In an email
+   the details always go in an attached PDF instead (next section); step 3 applies to written status reports.
 
 When the reader asks for the short form only, send the summary and the plots, and keep the details for a later
 message. In Gmail, remove the "Tab to improve, Esc to dismiss" suggestion node from the body before sending, since it once
 swallowed the first words of a paragraph.
 
-## Email Updates to Senior Collaborators: Summary in the Body, Report as a PDF (mandatory, 2 Dec 2026)
+## Email Updates: Summary in the Body, Report as a PDF (mandatory, 2 Dec 2026)
 
 Dan, 2 Dec 2026: "Wherever Rashid, Daniel Kwakye and Bensalem is involved (and professors like Juan, Manuel etc), write
 only executive summary (and any questions and stuff) in the emails and attach detailed reports as pdfs in email updates."
-This applies to every update email with Muhammad Rashid, Daniel Kwakye, Mohamed Abderrahmane Bensalem, Juan Chiachío Ruano,
-Manuel Chiachío Ruano or any other professor or senior collaborator among the recipients, including threads where others
-are copied with them (for example Saif on the wind blade thread). For these emails it replaces step 3 above.
+Later the same day he widened it: "rather make this a rule for all readers anyways. dont limit them to rashid and
+daniel and professors." So it applies to every update or results email, whoever reads it (co-authors, supervisors,
+collaborators, students, partners, administrators). A short reply that carries no results or detail needs no PDF. For
+every email it replaces step 3 above.
 
 1. **The body holds only three things.**
    - The executive summary, five lines at most, with the key numbers and what comes next.
