@@ -185,6 +185,7 @@ class Agent:
             max_tokens=min(self.card.model.max_tokens, 512),
             top_p=self.card.model.top_p,
             seed=self.card.model.seed,
+            **self._provider_kwargs(self.card.model),
         )
         claimed = _extract_json_object(response.text)
         verification = qa_checks.verify_precheck_response(claimed, ground_truth)
@@ -270,6 +271,20 @@ class Agent:
         )
         return [f"[web: {r['title']} ({r['url']})] {r['content']}" for r in results]
 
+    @staticmethod
+    def _provider_kwargs(model: ModelSpec) -> Dict[str, Any]:
+        """Card-level provider options (num_ctx, think). Sent only to the
+        Ollama provider and only when set, so every other provider and every
+        older card receives exactly the call it received before."""
+        if model.provider != "ollama":
+            return {}
+        kw: Dict[str, Any] = {}
+        if getattr(model, "options", None):
+            kw["options"] = dict(model.options)
+        if getattr(model, "think", None) is not None:
+            kw["think"] = model.think
+        return kw
+
     def _resolve_provider(
         self,
         instrument: Any = None,
@@ -327,9 +342,13 @@ class Agent:
         # Manual-provider agents skip the automated QA precheck: a human is
         # already pasting every one of that agent's responses by hand, so an
         # automated self-verification call has no model to call.
-        if self.card.model.provider != "manual":
+        if self.card.model.provider != "manual" and self.card.qa_precheck:
             self.run_qa_precheck(survey_title, survey_description)
 
+        if getattr(instrument, "needs_agent_id", False):
+            # A per-agent instrument (the Delphi round shows each agent its
+            # own earlier answer) needs to know which agent it is serving.
+            instrument_params = {**instrument_params, "_agent_id": self.card.agent_id}
         role_description = self._role_description()
         # Same derived query drives every context source (dedicated RAG,
         # the survey's shared knowledge repo, and web search): role plus
@@ -423,6 +442,7 @@ class Agent:
             agreement_threshold=self.card.sampling.agreement_threshold,
             denylist_patterns=self.card.guardrails.denylist_patterns,
             extra_call_kwargs=extra_call_kwargs,
+            provider_kwargs=self._provider_kwargs(effective_model),
         )
         self.storage.write_guarded_run(
             self.card.agent_id, run, card=self.card, instrument_params=instrument_params, context_chunks=context_chunks

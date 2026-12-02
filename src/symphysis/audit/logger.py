@@ -148,6 +148,11 @@ class SurveyStorage:
     ) -> None:
         d = self.agent_dir(agent_id)
         available_tags = qa_checks.extract_source_tags(context_chunks or [])
+        # A rerun of one agent replaces its earlier samples: stale
+        # sample_NN files from a run with more accepted samples would
+        # otherwise sit beside the new ones and be read as current.
+        for stale in (d / "samples").glob("sample_*"):
+            stale.unlink()
 
         for i, response in enumerate(run.raw_completions):
             self.append_conversation(agent_id, {"kind": "raw_completion", "index": i, "response": _response_dict(response)})
@@ -213,6 +218,10 @@ class SurveyStorage:
             "flagged_low_agreement": run.flagged_low_agreement,
             "accepted_payloads": [r.payload for r in run.accepted],
             "sources_checks": sources_checks,
+            "sample_outcomes": run.sample_outcomes,
+            "consistency": [_bwm_consistency(r.payload, instrument_params) for r in run.accepted],
+            "accepted_calls": [_call_metadata(r) for r in run.accepted_raw],
+            "engine": next((_call_metadata(r).get("engine") for r in run.raw_completions if _call_metadata(r).get("engine")), None),
         }
         (d / "result.json").write_text(json.dumps(result_summary, indent=2), encoding="utf-8")
 
@@ -312,6 +321,40 @@ def _extract_thinking(response: ProviderResponse) -> str | None:
     (nothing is invented)."""
     thinking = (response.raw or {}).get("message", {}).get("thinking")
     return thinking.strip() if isinstance(thinking, str) and thinking.strip() else None
+
+
+def _bwm_consistency(payload: Dict[str, Any], instrument_params: Dict[str, Any] | None) -> Dict[str, Any] | None:
+    """Rezaei's output-based consistency ratio of one accepted flat BWM
+    answer, so that the cut-off (0.10) can be applied per response from
+    result.json without refitting. None for non-BWM payloads."""
+    codes = (instrument_params or {}).get("dimensions")
+    if not codes or not all(k in payload for k in ("best", "worst", "best_to_others", "others_to_worst")):
+        return None
+    try:
+        from ..solvers.bwm_classical import solve_bwm
+
+        sol = solve_bwm(list(codes), payload["best"], payload["worst"], payload["best_to_others"], payload["others_to_worst"])
+        return {"consistency_ratio": round(float(sol.consistency_ratio), 6), "xi_star": round(float(sol.xi_star), 6),
+                "consistent": bool(sol.consistent),
+                "weights": {c: round(float(w), 6) for c, w in zip(sol.criteria, sol.weights)}}
+    except Exception as exc:  # a solver failure is recorded, never hidden
+        return {"error": f"{type(exc).__name__}: {exc}"}
+
+
+def _call_metadata(response: ProviderResponse) -> Dict[str, Any]:
+    """Tokens, timing and engine fingerprint of one call, read from the raw
+    provider reply (Ollama field names); absent fields stay None."""
+    raw = response.raw or {}
+    return {
+        "model": response.model,
+        "finish_reason": response.finish_reason,
+        "prompt_tokens": raw.get("prompt_eval_count"),
+        "output_tokens": raw.get("eval_count"),
+        "total_duration_ns": raw.get("total_duration"),
+        "thinking_chars": len((raw.get("message") or {}).get("thinking") or ""),
+        "engine": raw.get("_engine"),
+        "request_options": raw.get("_request_options"),
+    }
 
 
 def _response_dict(response: ProviderResponse) -> Dict[str, Any]:

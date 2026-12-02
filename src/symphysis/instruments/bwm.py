@@ -68,7 +68,15 @@ class BWMInstrument:
     ) -> List[Dict[str, str]]:
         codes: List[str] = params["dimensions"]
         labels: Dict[str, str] = params.get("dimension_labels", {})
-        dimension_list = "\n".join(f"- {c}: {labels.get(c, c)}" for c in codes)
+        descriptions: Dict[str, str] = params.get("dimension_descriptions", {}) or {}
+        # A criterion's description (the definition a human respondent reads
+        # on the questionnaire page) goes into the prompt beside its label.
+        # Before 2026-12-02 the flat prompt carried labels only, so the model
+        # saw a definition only if a rulefile or knowledge_repo happened to
+        # repeat it.
+        dimension_list = "\n".join(
+            f"- {c}: {labels.get(c, c)}" + (f". {descriptions[c]}" if descriptions.get(c) else "") for c in codes
+        )
 
         tags = extract_source_tags(context_chunks)
         real_tags = [t for t in tags if t != "general_knowledge"]
@@ -123,14 +131,9 @@ class BWMInstrument:
         errors: List[str] = []
         codes = set(params["dimensions"])
 
-        match = re.search(r"\{.*\}", raw_text, re.DOTALL)
-        if not match:
-            return InstrumentResult(valid=False, payload={}, errors=["No JSON object found in response"])
-
-        try:
-            data = json.loads(match.group(0))
-        except json.JSONDecodeError as exc:
-            return InstrumentResult(valid=False, payload={}, errors=[f"JSON parse error: {exc}"])
+        data, parse_error = extract_answer_object(raw_text, required_key="best")
+        if data is None:
+            return InstrumentResult(valid=False, payload={}, errors=[parse_error])
 
         for key in ("best", "worst", "best_to_others", "others_to_worst"):
             if key not in data:
@@ -166,6 +169,24 @@ class BWMInstrument:
             if otw != 1:
                 errors.append(f"others_to_worst[worst] must be 1, got {otw}")
 
+        # Best-to-worst consistency (opt-in per survey, on for the December
+        # 2026 TrustRouter agent panel): the best-to-worst rating appears in
+        # both vectors and must be the same number there, and it must be the
+        # largest rating of each vector, since no criterion can be preferred
+        # to the worst more strongly than the best is.
+        if not errors and params.get("require_bwm_consistency"):
+            b, w = data["best"], data["worst"]
+            bo, ow = data["best_to_others"], data["others_to_worst"]
+            if bo[w] != ow[b]:
+                errors.append(
+                    f"best_to_others[{w}]={bo[w]} and others_to_worst[{b}]={ow[b]} both rate the best "
+                    f"criterion against the worst one and must be the same number"
+                )
+            if bo[w] != max(bo.values()):
+                errors.append(f"best_to_others[{w}]={bo[w]} must be the largest value in best_to_others")
+            if ow[b] != max(ow.values()):
+                errors.append(f"others_to_worst[{b}]={ow[b]} must be the largest value in others_to_worst")
+
         # sources_used is a soft genuineness signal (see qa_checks.verify_sources_used),
         # not a hard requirement: a model that omits it, or an external
         # task_template that predates this field, should not fail an
@@ -175,3 +196,43 @@ class BWMInstrument:
             errors.append(f"sources_used must be a list, got {type(data['sources_used']).__name__}")
 
         return InstrumentResult(valid=not errors, payload=data, errors=errors)
+
+
+_THINK_BLOCK = re.compile(r"<think>.*?</think>", re.DOTALL | re.IGNORECASE)
+
+
+def extract_answer_object(raw_text: str, required_key: str) -> "tuple[Dict[str, Any] | None, str]":
+    """Find the answer JSON object in a completion, robust to reasoning text.
+
+    A greedy regex from the first "{" to the last "}" breaks when a model
+    writes braces in its reasoning (an inline <think> block, or prose with a
+    worked example before the answer). Instead: drop <think>...</think>
+    blocks (and an unclosed leading <think> section up to the last
+    </think>), strip code fences, then decode every JSON object that starts
+    at a "{" and keep the last one that has `required_key`, since the final
+    answer comes last. Returns (object, "") or (None, reason). Never invents
+    a value.
+    """
+    text = _THINK_BLOCK.sub("", raw_text or "")
+    if "</think>" in text:
+        text = text.rsplit("</think>", 1)[1]
+    text = text.replace("```json", "```").replace("```", "\n")
+    decoder = json.JSONDecoder()
+    found: List[Dict[str, Any]] = []
+    first_error = ""
+    for i, ch in enumerate(text):
+        if ch != "{":
+            continue
+        try:
+            obj, _ = decoder.raw_decode(text, i)
+        except json.JSONDecodeError as exc:
+            first_error = first_error or f"JSON parse error: {exc}"
+            continue
+        if isinstance(obj, dict):
+            found.append(obj)
+    with_key = [o for o in found if required_key in o]
+    if with_key:
+        return with_key[-1], ""
+    if found:
+        return found[-1], ""
+    return None, first_error or "No JSON object found in response"

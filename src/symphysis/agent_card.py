@@ -53,6 +53,12 @@ class ModelSpec:
     top_p: float = field(default_factory=lambda: _model_default("top_p", 1.0))
     seed: Optional[int] = field(default_factory=lambda: _model_default("seed", None))
     model_hash: Optional[str] = None  # optional content/digest binding, if the provider reports one
+    # Provider-specific options passed through unchanged (Ollama: merged into
+    # its "options", e.g. {"num_ctx": 16384}); empty for every older card.
+    options: Dict[str, Any] = field(default_factory=dict)
+    # Ollama top-level "think" (True/False or "low"/"medium"/"high"); None
+    # leaves each model in its default reasoning mode.
+    think: Any = None
 
 
 @dataclass
@@ -144,6 +150,10 @@ class AgentCard:
     # escalation when the survey rule triggers) is the default for every
     # existing card, matching "no escalation" being the survey-level default.
     escalation_exempt: bool = False
+    # The configuration self-check call before the task (agent.py::run_qa_precheck).
+    # True for every older card; a Delphi round can switch it off for agents
+    # that already passed it in round 1.
+    qa_precheck: bool = True
 
     def to_dict(self) -> Dict[str, Any]:
         return {
@@ -161,6 +171,7 @@ class AgentCard:
             "tools": self.tools,
             "runtime_backend": self.runtime_backend,
             "escalation_exempt": self.escalation_exempt,
+            "qa_precheck": self.qa_precheck,
             "model": vars(self.model),
             "rag": vars(self.rag),
             "sampling": vars(self.sampling),
@@ -270,6 +281,7 @@ def load_card(path: Path) -> AgentCard:
         system_prompt_override=data.get("system_prompt_override"),
         runtime_backend=data.get("runtime_backend", "direct_completion"),
         escalation_exempt=data.get("escalation_exempt", False),
+        qa_precheck=data.get("qa_precheck", True),
         model=ModelSpec(**data["model"]),
         rag=RagSpec(**data.get("rag", {})),
         sampling=SamplingSpec(**data.get("sampling", {})),
