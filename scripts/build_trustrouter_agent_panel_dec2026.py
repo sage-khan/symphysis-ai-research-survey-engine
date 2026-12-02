@@ -24,6 +24,13 @@ accepted round-1 answer gets no round-2 card; it is listed in r2-manifest.json.
 Usage (from the repository root):
     python3 scripts/build_trustrouter_agent_panel_dec2026.py                 (round 1)
     python3 scripts/build_trustrouter_agent_panel_dec2026.py r2 FEEDBACK.json (round 2, after round 1 is checked)
+    python3 scripts/build_trustrouter_agent_panel_dec2026.py routing SPEC.json (routing task, secondary)
+
+Routing task (secondary, pre-registration Section 3 and its amendment): each of the 36 agents routes the 40 described
+records of the human second-round questionnaire (Parts 3 and 4 of round2_spec.json in the trustrouter repo), in its
+words, three repeats, instrument choice_grid. The four record pages are shown in the questionnaire's order (humans get
+them in random order). Context 32768 and output 12288 tokens for the two reasoning models (gpt-oss, qwen3-next), since
+40 answers and the reasoning need more room than one comparison.
 Author: Muhammad Danyal Khan.
 """
 
@@ -194,14 +201,15 @@ def agent_id(model_slug: str, role_slug: str) -> str:
 
 
 def build_card(model: str, slug: str, max_tokens: int, role_slug: str, role_name: str, role_desc: str, *,
-               qa_precheck: bool = True, seed: int = 1, repeats: int = 3, suffix: str = "", instrument: str = "bwm"):
+               qa_precheck: bool = True, seed: int = 1, repeats: int = 3, suffix: str = "", instrument: str = "bwm",
+               num_ctx: int = 16384):
     card = new_card(
         agent_id=agent_id(slug, role_slug) + suffix,
         role=role_name,
         role_description=role_desc,
         system_prompt_template="config/prompts/expert_panel_system.txt",
         model=ModelSpec(provider="ollama", name=model, temperature=0.3, max_tokens=max_tokens, top_p=1.0, seed=seed,
-                        options={"num_ctx": 16384}),
+                        options={"num_ctx": num_ctx}),
         instrument=instrument,
         rag=RagSpec(enabled=False),
         sampling=SamplingSpec(repeats=repeats, max_retries_on_malformed=2, agreement_threshold=0.0),
@@ -261,6 +269,59 @@ def build_round1() -> list:
 
 def sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+ROUTING_RULES = "You are one member of an expert panel. The panel is asked how construction records should be stored.\n"
+
+
+def routing_params(spec_file: Path) -> dict:
+    """Intro, record pages and options in the words of the human second-round questionnaire."""
+    spec = json.loads(spec_file.read_text(encoding="utf-8"))
+    intro = next(q["text"] for part in spec for q in part["questions"] if q["code"] == "R2ROUTEINTRO")
+    pages, options = [], None
+    for part in spec:
+        if part.get("randomization_group") != "R2TYPES":
+            continue
+        grid = next(q for q in part["questions"] if q["type"] == "F")
+        single = [q for q in part["questions"] if q["type"] == "L"]
+        items = [{"code": f"{grid['code']}_{sub['code']}", "text": sub["text"]} for sub in grid["subs"]]
+        items += [{"code": q["code"], "text": q["text"]} for q in single]
+        pages.append({"header": grid["text"], "items": items})
+        opts = [{"code": a["code"], "text": a["text"]} for a in grid["answers"]]
+        if options is not None and opts != options:
+            raise ValueError("record pages offer different options")
+        options = opts
+    return {"intro": intro, "pages": pages, "options": options}
+
+
+def build_routing(spec_file: Path) -> list:
+    if any((OUT / "routing").rglob("result.json")):
+        raise SystemExit("the routing task already has results; refusing to rebuild over them (move the folder first)")
+    params = routing_params(spec_file)
+    n_items = sum(len(p["items"]) for p in params["pages"])
+    if n_items != 40:
+        raise SystemExit(f"expected 40 records, found {n_items}")
+    manifest = []
+    for model, slug, max_tokens in MODELS:
+        d = OUT / "routing" / slug
+        (d / "agents").mkdir(parents=True, exist_ok=True)
+        survey = {
+            "id": f"{RUN_ID}-routing-{slug}",
+            "title": "Expert panel on storing construction records: where would you store each record?",
+            "description": "Routing task. Each panel member chooses a storage option for 40 described records.",
+            "instrument": "choice_grid",
+            "instrument_params": params,
+            "created_at": "2026-12-02T00:00:00+00:00",
+        }
+        (d / "survey.yaml").write_text(yaml.safe_dump(survey, sort_keys=False, allow_unicode=True), encoding="utf-8")
+        (d / "rulefile.md").write_text(ROUTING_RULES, encoding="utf-8")
+        big = max_tokens > 4096
+        for role_slug, role_name, role_desc in ROLES:
+            card = build_card(model, slug, 12288 if big else max_tokens, role_slug, role_name, role_desc,
+                              qa_precheck=False, instrument="choice_grid", num_ctx=32768 if big else 16384)
+            card.write(d / "agents" / f"{card.agent_id}.json")
+        manifest.append({"survey": f"routing/{slug}", "model": model, "agents": len(ROLES), "items": n_items})
+    return manifest
 
 
 def pct(x: float) -> str:
@@ -353,6 +414,13 @@ def write_manifest(rnd: str, manifest: list, extra: dict) -> None:
 
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
+    if len(sys.argv) > 1 and sys.argv[1] == "routing":
+        spec = Path(sys.argv[2])
+        manifest = build_routing(spec)
+        write_manifest("routing", manifest, {"spec_file": spec.name, "spec_sha256": sha256(spec)})
+        n = sum(m["agents"] for m in manifest)
+        print(f"Built {len(manifest)} routing survey folders, {n} agents, {n * 3} planned calls of 40 records each")
+        return
     if len(sys.argv) > 1 and sys.argv[1] == "r2":
         fb = Path(sys.argv[2])
         manifest, missing = build_round2(fb)

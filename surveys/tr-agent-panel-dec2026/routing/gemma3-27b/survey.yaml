@@ -1,0 +1,567 @@
+id: tr-agent-panel-dec2026-routing-gemma3-27b
+title: 'Expert panel on storing construction records: where would you store each record?'
+description: Routing task. Each panel member chooses a storage option for 40 described
+  records.
+instrument: choice_grid
+instrument_params:
+  intro: 'The storage decision
+
+
+    A record can go to one of three places.
+
+
+    - Project database only. The record stays in the project''s document system. It
+    can be corrected or replaced. Nothing is written to the ledger.
+
+    - Hash on the ledger. The file stays in the shared file store. Its fingerprint
+    (hash) is written to the ledger, so any later change to the file can be detected.
+    The entry on the ledger cannot be removed.
+
+    - Full record on the ledger. The complete record is written to the ledger and
+    copied to every member. It cannot be changed or removed. This is the most costly
+    option.
+
+
+    The ledger is a permissioned blockchain shared by the organisations of the project
+    (client, designers, contractors, inspectors).
+
+
+    Two things can go wrong. A sound record that stays in the database has no independent
+    proof that it was not altered later. A doubtful record that is anchored becomes
+    a permanent entry that others may rely on.
+
+
+    In every case below the file is small (about 200 kB), it is the final issued version,
+    it holds no personal data and it is not confidential. Both ledger options are
+    technically possible and affordable. One question remains: is the evidence behind
+    the record good enough for what the record is used for?
+
+
+    How the evidence is described
+
+
+    - Quality checks passed: the share of the automatic checks that the record passes
+    (required fields filled, values within tolerance of a reference measurement, validation
+    rules, file schema).
+
+    - Produced by: the standing of the author, and how many of the author''s last
+    20 records were confirmed when audited.
+
+    - Signature and log: how the record was signed, and how many of the 10 required
+    workflow steps (for example submission, review, approval) have a time-stamped
+    log entry.
+
+    - Confirmed by: the number of other independent, verified parties that confirm
+    the content.
+
+
+    Each of the next four pages shows one type of record with nine states of evidence,
+    ordered from the weakest to the strongest. Each state is at least as good as the
+    one above it on every point. Choose one storage option in every row. One further
+    question on the same page changes how the file was protected before storage.'
+  pages:
+  - header: 'Record type: Internal quality-assurance record.
+
+      Requirement: Kept under the contractor''s own quality policy; no law, standard
+      or contract asks for it.
+
+      Use: For information; nobody takes a decision on it.
+
+      Protection before storage: signed where it was created, with the signature checked
+      again when it is stored; its fingerprint was registered with a second party
+      at creation. The author submitted the file directly.
+
+
+      Where would you store this record in each of the following states of evidence
+      (weakest first)?'
+    items:
+    - code: R2QA_S1
+      text: 'Quality checks passed: 60%.
+
+        Produced by: identity verified, no relevant qualification on record; 10 of
+        the source''s last 20 records confirmed by audit.
+
+        Signature and log: approved through a personal login, no signature; 6 of 10
+        required workflow steps time-stamped in the log.
+
+        Confirmed by: no other party.'
+    - code: R2QA_S2
+      text: 'Quality checks passed: 70%.
+
+        Produced by: identity verified, with a professional registration; 12 of the
+        source''s last 20 records confirmed by audit.
+
+        Signature and log: approved through a personal login, no signature; 7 of 10
+        required workflow steps time-stamped in the log.
+
+        Confirmed by: no other party.'
+    - code: R2QA_S3
+      text: 'Quality checks passed: 80%.
+
+        Produced by: identity verified, with a professional registration; 14 of the
+        source''s last 20 records confirmed by audit.
+
+        Signature and log: digital signature with a key held only by the signer; 7
+        of 10 required workflow steps time-stamped in the log.
+
+        Confirmed by: no other party.'
+    - code: R2QA_S4
+      text: 'Quality checks passed: 85%.
+
+        Produced by: identity verified, with a professional registration; 16 of the
+        source''s last 20 records confirmed by audit.
+
+        Signature and log: digital signature with a key held only by the signer; 9
+        of 10 required workflow steps time-stamped in the log.
+
+        Confirmed by: no other party.'
+    - code: R2QA_S5
+      text: 'Quality checks passed: 85%.
+
+        Produced by: identity verified, with a professional registration; 16 of the
+        source''s last 20 records confirmed by audit.
+
+        Signature and log: digital signature with a key held only by the signer; 9
+        of 10 required workflow steps time-stamped in the log.
+
+        Confirmed by: 1 other independent, verified party.'
+    - code: R2QA_S6
+      text: 'Quality checks passed: 85%.
+
+        Produced by: body or person accredited for this type of record; 16 of the
+        source''s last 20 records confirmed by audit.
+
+        Signature and log: digital signature with a key held only by the signer; 9
+        of 10 required workflow steps time-stamped in the log.
+
+        Confirmed by: 1 other independent, verified party.'
+    - code: R2QA_S7
+      text: 'Quality checks passed: 90%.
+
+        Produced by: body or person accredited for this type of record; 16 of the
+        source''s last 20 records confirmed by audit.
+
+        Signature and log: digital signature with a key held only by the signer; 9
+        of 10 required workflow steps time-stamped in the log.
+
+        Confirmed by: 2 other independent, verified parties.'
+    - code: R2QA_S8
+      text: 'Quality checks passed: 95%.
+
+        Produced by: body or person accredited for this type of record; 18 of the
+        source''s last 20 records confirmed by audit.
+
+        Signature and log: signature with a certified key on a hardware device; 9
+        of 10 required workflow steps time-stamped in the log.
+
+        Confirmed by: 2 other independent, verified parties.'
+    - code: R2QA_S9
+      text: 'Quality checks passed: 98%.
+
+        Produced by: body or person accredited for this type of record; 20 of the
+        source''s last 20 records confirmed by audit.
+
+        Signature and log: signature with a certified key on a hardware device; 10
+        of 10 required workflow steps time-stamped in the log.
+
+        Confirmed by: 3 other independent, verified parties.'
+    - code: R2QAP
+      text: 'The same type of record (internal quality-assurance record), in the state
+        of evidence below, with one difference in how the file was protected before
+        storage: not signed where it was created; transferred automatically from an
+        identified system over an authenticated channel, locked on issue, later edits
+        logged outside the author''s control.
+
+
+        Quality checks passed: 95%.
+
+        Produced by: body or person accredited for this type of record; 18 of the
+        source''s last 20 records confirmed by audit.
+
+        Signature and log: signature with a certified key on a hardware device; 9
+        of 10 required workflow steps time-stamped in the log.
+
+        Confirmed by: 2 other independent, verified parties.
+
+
+        Where would you store this record?'
+  - header: 'Record type: Evidence for a sustainability rating.
+
+      Requirement: Supports a voluntary certification of the building.
+
+      Use: Used later for analysis, such as a post-occupancy study.
+
+      Protection before storage: signed where it was created, with the signature checked
+      again when it is stored; its fingerprint was registered with a second party
+      at creation. The author submitted the file directly.
+
+
+      Where would you store this record in each of the following states of evidence
+      (weakest first)?'
+    items:
+    - code: R2SUS_S1
+      text: 'Quality checks passed: 60%.
+
+        Produced by: identity verified, no relevant qualification on record; 10 of
+        the source''s last 20 records confirmed by audit.
+
+        Signature and log: approved through a personal login, no signature; 6 of 10
+        required workflow steps time-stamped in the log.
+
+        Confirmed by: no other party.'
+    - code: R2SUS_S2
+      text: 'Quality checks passed: 70%.
+
+        Produced by: identity verified, with a professional registration; 12 of the
+        source''s last 20 records confirmed by audit.
+
+        Signature and log: approved through a personal login, no signature; 7 of 10
+        required workflow steps time-stamped in the log.
+
+        Confirmed by: no other party.'
+    - code: R2SUS_S3
+      text: 'Quality checks passed: 80%.
+
+        Produced by: identity verified, with a professional registration; 14 of the
+        source''s last 20 records confirmed by audit.
+
+        Signature and log: digital signature with a key held only by the signer; 7
+        of 10 required workflow steps time-stamped in the log.
+
+        Confirmed by: no other party.'
+    - code: R2SUS_S4
+      text: 'Quality checks passed: 85%.
+
+        Produced by: identity verified, with a professional registration; 16 of the
+        source''s last 20 records confirmed by audit.
+
+        Signature and log: digital signature with a key held only by the signer; 9
+        of 10 required workflow steps time-stamped in the log.
+
+        Confirmed by: no other party.'
+    - code: R2SUS_S5
+      text: 'Quality checks passed: 85%.
+
+        Produced by: identity verified, with a professional registration; 16 of the
+        source''s last 20 records confirmed by audit.
+
+        Signature and log: digital signature with a key held only by the signer; 9
+        of 10 required workflow steps time-stamped in the log.
+
+        Confirmed by: 1 other independent, verified party.'
+    - code: R2SUS_S6
+      text: 'Quality checks passed: 85%.
+
+        Produced by: body or person accredited for this type of record; 16 of the
+        source''s last 20 records confirmed by audit.
+
+        Signature and log: digital signature with a key held only by the signer; 9
+        of 10 required workflow steps time-stamped in the log.
+
+        Confirmed by: 1 other independent, verified party.'
+    - code: R2SUS_S7
+      text: 'Quality checks passed: 90%.
+
+        Produced by: body or person accredited for this type of record; 16 of the
+        source''s last 20 records confirmed by audit.
+
+        Signature and log: digital signature with a key held only by the signer; 9
+        of 10 required workflow steps time-stamped in the log.
+
+        Confirmed by: 2 other independent, verified parties.'
+    - code: R2SUS_S8
+      text: 'Quality checks passed: 95%.
+
+        Produced by: body or person accredited for this type of record; 18 of the
+        source''s last 20 records confirmed by audit.
+
+        Signature and log: signature with a certified key on a hardware device; 9
+        of 10 required workflow steps time-stamped in the log.
+
+        Confirmed by: 2 other independent, verified parties.'
+    - code: R2SUS_S9
+      text: 'Quality checks passed: 98%.
+
+        Produced by: body or person accredited for this type of record; 20 of the
+        source''s last 20 records confirmed by audit.
+
+        Signature and log: signature with a certified key on a hardware device; 10
+        of 10 required workflow steps time-stamped in the log.
+
+        Confirmed by: 3 other independent, verified parties.'
+    - code: R2SUSP
+      text: 'The same type of record (evidence for a sustainability rating), in the
+        state of evidence below, with one difference in how the file was protected
+        before storage: not signed where it was created; transferred automatically
+        from an identified system over an authenticated channel, locked on issue,
+        later edits logged outside the author''s control.
+
+
+        Quality checks passed: 95%.
+
+        Produced by: body or person accredited for this type of record; 18 of the
+        source''s last 20 records confirmed by audit.
+
+        Signature and log: signature with a certified key on a hardware device; 9
+        of 10 required workflow steps time-stamped in the log.
+
+        Confirmed by: 2 other independent, verified parties.
+
+
+        Where would you store this record?'
+  - header: 'Record type: ISO 19650 information deliverable.
+
+      Requirement: Required by the standard that the project has adopted.
+
+      Use: Used in operations, such as scheduling and site logistics.
+
+      Protection before storage: signed where it was created, with the signature checked
+      again when it is stored; its fingerprint was registered with a second party
+      at creation. The author submitted the file directly.
+
+
+      Where would you store this record in each of the following states of evidence
+      (weakest first)?'
+    items:
+    - code: R2ISO_S1
+      text: 'Quality checks passed: 60%.
+
+        Produced by: identity verified, no relevant qualification on record; 10 of
+        the source''s last 20 records confirmed by audit.
+
+        Signature and log: approved through a personal login, no signature; 6 of 10
+        required workflow steps time-stamped in the log.
+
+        Confirmed by: no other party.'
+    - code: R2ISO_S2
+      text: 'Quality checks passed: 70%.
+
+        Produced by: identity verified, with a professional registration; 12 of the
+        source''s last 20 records confirmed by audit.
+
+        Signature and log: approved through a personal login, no signature; 7 of 10
+        required workflow steps time-stamped in the log.
+
+        Confirmed by: no other party.'
+    - code: R2ISO_S3
+      text: 'Quality checks passed: 80%.
+
+        Produced by: identity verified, with a professional registration; 14 of the
+        source''s last 20 records confirmed by audit.
+
+        Signature and log: digital signature with a key held only by the signer; 7
+        of 10 required workflow steps time-stamped in the log.
+
+        Confirmed by: no other party.'
+    - code: R2ISO_S4
+      text: 'Quality checks passed: 85%.
+
+        Produced by: identity verified, with a professional registration; 16 of the
+        source''s last 20 records confirmed by audit.
+
+        Signature and log: digital signature with a key held only by the signer; 9
+        of 10 required workflow steps time-stamped in the log.
+
+        Confirmed by: no other party.'
+    - code: R2ISO_S5
+      text: 'Quality checks passed: 85%.
+
+        Produced by: identity verified, with a professional registration; 16 of the
+        source''s last 20 records confirmed by audit.
+
+        Signature and log: digital signature with a key held only by the signer; 9
+        of 10 required workflow steps time-stamped in the log.
+
+        Confirmed by: 1 other independent, verified party.'
+    - code: R2ISO_S6
+      text: 'Quality checks passed: 85%.
+
+        Produced by: body or person accredited for this type of record; 16 of the
+        source''s last 20 records confirmed by audit.
+
+        Signature and log: digital signature with a key held only by the signer; 9
+        of 10 required workflow steps time-stamped in the log.
+
+        Confirmed by: 1 other independent, verified party.'
+    - code: R2ISO_S7
+      text: 'Quality checks passed: 90%.
+
+        Produced by: body or person accredited for this type of record; 16 of the
+        source''s last 20 records confirmed by audit.
+
+        Signature and log: digital signature with a key held only by the signer; 9
+        of 10 required workflow steps time-stamped in the log.
+
+        Confirmed by: 2 other independent, verified parties.'
+    - code: R2ISO_S8
+      text: 'Quality checks passed: 95%.
+
+        Produced by: body or person accredited for this type of record; 18 of the
+        source''s last 20 records confirmed by audit.
+
+        Signature and log: signature with a certified key on a hardware device; 9
+        of 10 required workflow steps time-stamped in the log.
+
+        Confirmed by: 2 other independent, verified parties.'
+    - code: R2ISO_S9
+      text: 'Quality checks passed: 98%.
+
+        Produced by: body or person accredited for this type of record; 20 of the
+        source''s last 20 records confirmed by audit.
+
+        Signature and log: signature with a certified key on a hardware device; 10
+        of 10 required workflow steps time-stamped in the log.
+
+        Confirmed by: 3 other independent, verified parties.'
+    - code: R2ISOP
+      text: 'The same type of record (iso 19650 information deliverable), in the state
+        of evidence below, with one difference in how the file was protected before
+        storage: not signed where it was created; transferred automatically from an
+        identified system over an authenticated channel, locked on issue, later edits
+        logged outside the author''s control.
+
+
+        Quality checks passed: 95%.
+
+        Produced by: body or person accredited for this type of record; 18 of the
+        source''s last 20 records confirmed by audit.
+
+        Signature and log: signature with a certified key on a hardware device; 9
+        of 10 required workflow steps time-stamped in the log.
+
+        Confirmed by: 2 other independent, verified parties.
+
+
+        Where would you store this record?'
+  - header: 'Record type: Structural safety sign-off.
+
+      Requirement: Required by law.
+
+      Use: Safety-critical: people rely on it for the stability of the structure.
+
+      Protection before storage: signed where it was created, with the signature checked
+      again when it is stored; its fingerprint was registered with a second party
+      at creation. The author submitted the file directly.
+
+
+      Where would you store this record in each of the following states of evidence
+      (weakest first)?'
+    items:
+    - code: R2STR_S1
+      text: 'Quality checks passed: 60%.
+
+        Produced by: identity verified, no relevant qualification on record; 10 of
+        the source''s last 20 records confirmed by audit.
+
+        Signature and log: approved through a personal login, no signature; 6 of 10
+        required workflow steps time-stamped in the log.
+
+        Confirmed by: no other party.'
+    - code: R2STR_S2
+      text: 'Quality checks passed: 70%.
+
+        Produced by: identity verified, with a professional registration; 12 of the
+        source''s last 20 records confirmed by audit.
+
+        Signature and log: approved through a personal login, no signature; 7 of 10
+        required workflow steps time-stamped in the log.
+
+        Confirmed by: no other party.'
+    - code: R2STR_S3
+      text: 'Quality checks passed: 80%.
+
+        Produced by: identity verified, with a professional registration; 14 of the
+        source''s last 20 records confirmed by audit.
+
+        Signature and log: digital signature with a key held only by the signer; 7
+        of 10 required workflow steps time-stamped in the log.
+
+        Confirmed by: no other party.'
+    - code: R2STR_S4
+      text: 'Quality checks passed: 85%.
+
+        Produced by: identity verified, with a professional registration; 16 of the
+        source''s last 20 records confirmed by audit.
+
+        Signature and log: digital signature with a key held only by the signer; 9
+        of 10 required workflow steps time-stamped in the log.
+
+        Confirmed by: no other party.'
+    - code: R2STR_S5
+      text: 'Quality checks passed: 85%.
+
+        Produced by: identity verified, with a professional registration; 16 of the
+        source''s last 20 records confirmed by audit.
+
+        Signature and log: digital signature with a key held only by the signer; 9
+        of 10 required workflow steps time-stamped in the log.
+
+        Confirmed by: 1 other independent, verified party.'
+    - code: R2STR_S6
+      text: 'Quality checks passed: 85%.
+
+        Produced by: body or person accredited for this type of record; 16 of the
+        source''s last 20 records confirmed by audit.
+
+        Signature and log: digital signature with a key held only by the signer; 9
+        of 10 required workflow steps time-stamped in the log.
+
+        Confirmed by: 1 other independent, verified party.'
+    - code: R2STR_S7
+      text: 'Quality checks passed: 90%.
+
+        Produced by: body or person accredited for this type of record; 16 of the
+        source''s last 20 records confirmed by audit.
+
+        Signature and log: digital signature with a key held only by the signer; 9
+        of 10 required workflow steps time-stamped in the log.
+
+        Confirmed by: 2 other independent, verified parties.'
+    - code: R2STR_S8
+      text: 'Quality checks passed: 95%.
+
+        Produced by: body or person accredited for this type of record; 18 of the
+        source''s last 20 records confirmed by audit.
+
+        Signature and log: signature with a certified key on a hardware device; 9
+        of 10 required workflow steps time-stamped in the log.
+
+        Confirmed by: 2 other independent, verified parties.'
+    - code: R2STR_S9
+      text: 'Quality checks passed: 98%.
+
+        Produced by: body or person accredited for this type of record; 20 of the
+        source''s last 20 records confirmed by audit.
+
+        Signature and log: signature with a certified key on a hardware device; 10
+        of 10 required workflow steps time-stamped in the log.
+
+        Confirmed by: 3 other independent, verified parties.'
+    - code: R2STRP
+      text: 'The same type of record (structural safety sign-off), in the state of
+        evidence below, with one difference in how the file was protected before storage:
+        not signed where it was created; transferred automatically from an identified
+        system over an authenticated channel, locked on issue, later edits logged
+        outside the author''s control.
+
+
+        Quality checks passed: 95%.
+
+        Produced by: body or person accredited for this type of record; 18 of the
+        source''s last 20 records confirmed by audit.
+
+        Signature and log: signature with a certified key on a hardware device; 9
+        of 10 required workflow steps time-stamped in the log.
+
+        Confirmed by: 2 other independent, verified parties.
+
+
+        Where would you store this record?'
+  options:
+  - code: DB
+    text: Project database only
+  - code: HASH
+    text: Hash on the ledger
+  - code: FULL
+    text: Full record on the ledger
+created_at: '2026-12-02T00:00:00+00:00'

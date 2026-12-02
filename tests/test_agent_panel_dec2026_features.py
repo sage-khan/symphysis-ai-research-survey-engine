@@ -154,3 +154,28 @@ def test_stale_samples_removed_on_rerun(tmp_path):
     assert len(list((tmp_path / "agents/ag/samples").glob("sample_*.json"))) == 1
     res = json.loads((tmp_path / "agents/ag/result.json").read_text())
     assert res["consistency"][0]["consistency_ratio"] >= 0 and res["sample_outcomes"][0]["outcome"] == "success"
+
+
+# --- choice_grid (routing task of the December 2026 panel) ---------------------------------------------------------
+from symphysis.instruments.choice_grid import ChoiceGridInstrument
+
+_GRID = {"intro": "Intro.", "options": [{"code": "DB", "text": "Database"}, {"code": "HASH", "text": "Hash"}],
+         "pages": [{"header": "Page A", "items": [{"code": "A1", "text": "a1"}, {"code": "A2", "text": "a2"}]},
+                   {"header": "Page B", "items": [{"code": "B1", "text": "b1"}]}]}
+
+
+def test_choice_grid_prompt_lists_every_item_and_option():
+    m = ChoiceGridInstrument().build_messages("role", [], _GRID)
+    u = m[1]["content"]
+    for c in ("A1", "A2", "B1", "- DB: Database", "- HASH: Hash", "(3 in total)"):
+        assert c in u
+
+
+def test_choice_grid_parse_valid_and_errors():
+    inst = ChoiceGridInstrument()
+    ok = inst.parse('<think>{x}</think>{"answers": {"A1": "DB", "A2": "HASH", "B1": "DB"}, "reasoning": "r"}', _GRID)
+    assert ok.valid and ok.payload["answers"]["A2"] == "HASH"
+    bad = inst.parse('{"answers": {"A1": "DB", "A2": "FULL", "C9": "DB"}, "reasoning": ""}', _GRID)
+    assert not bad.valid
+    msg = " ".join(bad.errors)
+    assert "B1" in msg and "C9" in msg and "FULL" in msg and "reasoning" in msg

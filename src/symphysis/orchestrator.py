@@ -16,6 +16,7 @@ from .config import SurveyConfig
 from .instruments.ahp import AHPInstrument, build_full_matrix
 from .instruments.bwm import BWMInstrument
 from .instruments.bwm_delphi import BWMDelphiInstrument
+from .instruments.choice_grid import ChoiceGridInstrument
 from .instruments.hierarchical_bwm import HierarchicalBWMInstrument
 from .policy.authorization import PermissionError_
 from .providers.base import ProviderError
@@ -46,6 +47,7 @@ from .spawning import pipeline as agent_pipeline
 INSTRUMENTS = {
     "bwm": BWMInstrument(),
     "bwm_delphi": BWMDelphiInstrument(),
+    "choice_grid": ChoiceGridInstrument(),
     "ahp": AHPInstrument(),
     "hierarchical_bwm": HierarchicalBWMInstrument(),
 }

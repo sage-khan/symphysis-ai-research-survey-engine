@@ -138,7 +138,7 @@ def main() -> None:
     for model, slug, _ in MODELS:
         if slug not in wanted:
             continue
-        surveys = sorted(p for p in round_dir.iterdir() if p.is_dir() and p.name.endswith(f"__{slug}"))
+        surveys = sorted(p for p in round_dir.iterdir() if p.is_dir() and (p.name == slug or p.name.endswith(f"__{slug}")))
         checked = False
         failed_in_row = 0
         for sd in surveys:

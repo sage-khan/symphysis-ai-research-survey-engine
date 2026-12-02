@@ -127,6 +127,11 @@ _METHODOLOGY_TEXT = {
         "revised its answer and gave a reason. Responses were solved and pooled as in the "
         "first round (Rezaei, 2015; Mohammadi and Rezaei, 2020)."
     ),
+    "choice_grid": (
+        "Each agent read a set of described items in the wording of the human questionnaire and "
+        "chose one option for each (for example a storage option for each construction record). "
+        "Answers are reported per item as the share of agents choosing each option."
+    ),
     "ahp": (
         "Each agent independently completed an Analytic Hierarchy Process (AHP) pairwise "
         "comparison over every pair of criteria, on Saaty's 1-9 scale (Saaty, 1980). Each "

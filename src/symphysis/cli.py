@@ -36,7 +36,7 @@ app = typer.Typer(
     add_completion=True,
 )
 
-KNOWN_INSTRUMENTS = ["bwm", "bwm_delphi", "ahp", "hierarchical_bwm"]
+KNOWN_INSTRUMENTS = ["bwm", "bwm_delphi", "choice_grid", "ahp", "hierarchical_bwm"]
 
 
 def _err(message: str) -> None:

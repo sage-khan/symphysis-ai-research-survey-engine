@@ -1,0 +1,93 @@
+{
+ "surveys": [
+  {
+   "survey": "routing/gptoss-120b",
+   "model": "gpt-oss:120b",
+   "agents": 6,
+   "items": 40
+  },
+  {
+   "survey": "routing/qwen3next-80b",
+   "model": "qwen3-next:80b",
+   "agents": 6,
+   "items": 40
+  },
+  {
+   "survey": "routing/llama4-scout",
+   "model": "llama4:scout",
+   "agents": 6,
+   "items": 40
+  },
+  {
+   "survey": "routing/gemma3-27b",
+   "model": "gemma3:27b",
+   "agents": 6,
+   "items": 40
+  },
+  {
+   "survey": "routing/mistralsmall32-24b",
+   "model": "mistral-small3.2:24b",
+   "agents": 6,
+   "items": 40
+  },
+  {
+   "survey": "routing/phi4-14b",
+   "model": "phi4:14b",
+   "agents": 6,
+   "items": 40
+  }
+ ],
+ "spec_file": "round2_spec.json",
+ "spec_sha256": "3db7fc238bbb886880adaaf7a9ed3b1c50b83c31632f433c1f1a0919f6f176f3",
+ "sha256": {
+  "routing/gemma3-27b/agents/gemma3-27b--bim-coordinator.json": "91ea9c76aabf60b7d7dcf04f945dae2db65f31daa020a8564a88c6dd11fad98a",
+  "routing/gemma3-27b/agents/gemma3-27b--blockchain-engineer.json": "5b4444b7bf55179e5f337f3c26ffedbd21536cbb72fe73a9f992db98b0187870",
+  "routing/gemma3-27b/agents/gemma3-27b--compliance-officer.json": "9b7cc901d3471d6c737532ba1e872b52880bba14af77903f604393dfb4081ace",
+  "routing/gemma3-27b/agents/gemma3-27b--data-engineer.json": "e9b39846f5280ee465b443db3693d09091588e0935e36a903870a043124c58de",
+  "routing/gemma3-27b/agents/gemma3-27b--project-manager.json": "181163cf649ade71870e8348500d6687beb354cdf27f9ab2d5a6e11384134613",
+  "routing/gemma3-27b/agents/gemma3-27b--structural-engineer.json": "24d1ddee87a7dc3fc8b7b6154adb890b9698b34978d443dd3247426cf9ffa287",
+  "routing/gemma3-27b/rulefile.md": "536cf4395f844eb3e6e806a301b29269e88396a35671af5d8af38039672c0616",
+  "routing/gemma3-27b/survey.yaml": "364c79b9dbf06349d1d9933e35fc02bc2e514206511a58a8e646c0a7283ac42c",
+  "routing/gptoss-120b/agents/gptoss-120b--bim-coordinator.json": "b8aea6b77af5ac46e4d2a65a955bc848d16d0b3ec73d5d989422309b4d3aa988",
+  "routing/gptoss-120b/agents/gptoss-120b--blockchain-engineer.json": "4a3829d4a0e7d72a2396ac656ded0ef0874e2619b23bfb5490c8b4cd6cb816b1",
+  "routing/gptoss-120b/agents/gptoss-120b--compliance-officer.json": "441567b54190f2f1e1f3c30431001e04c8a9462d3704fe0bf9bda22bc518afa2",
+  "routing/gptoss-120b/agents/gptoss-120b--data-engineer.json": "4d01ab1fa4e7767c2ada05fbe1394ec47901fb8f07638b948fab8178a40739c8",
+  "routing/gptoss-120b/agents/gptoss-120b--project-manager.json": "4dc7c32a8923fcc00fd8f65915f4b21e29646145f769a9850d3b28db96280f9e",
+  "routing/gptoss-120b/agents/gptoss-120b--structural-engineer.json": "69e64cd3c35ce5b1b3916dfbbd3ab4c76365168dfe160a92f2b417630b1bc4e5",
+  "routing/gptoss-120b/rulefile.md": "536cf4395f844eb3e6e806a301b29269e88396a35671af5d8af38039672c0616",
+  "routing/gptoss-120b/survey.yaml": "da01bcdb960f79e48a720ce574bbd9bfa790690d1af4390655edb9bb3bb22009",
+  "routing/llama4-scout/agents/llama4-scout--bim-coordinator.json": "41cfcb6accfc2af29c95b99458b5724a0b399f473ca8555c5cfa7aa121a2d63c",
+  "routing/llama4-scout/agents/llama4-scout--blockchain-engineer.json": "6c450fb7a618973ea4c170857ffc3c0f591742e5b3fb31fecf15c484d3ac386e",
+  "routing/llama4-scout/agents/llama4-scout--compliance-officer.json": "472593493c4f6120384f02f544748ec340bdcd3a6df8aa82c4159ff780c99ced",
+  "routing/llama4-scout/agents/llama4-scout--data-engineer.json": "332dca7d0677969065118f24a6edcd36b78f5b7870050bebca4c197235c83da5",
+  "routing/llama4-scout/agents/llama4-scout--project-manager.json": "4997428c19bc13965707bbaf59927aea1a14f2f427e7b8b83b202b6bf716ba5c",
+  "routing/llama4-scout/agents/llama4-scout--structural-engineer.json": "df0b8869af27cc4e0dbff6a53309b3ede7971557d0c4ae997a4767fb08c8af3a",
+  "routing/llama4-scout/rulefile.md": "536cf4395f844eb3e6e806a301b29269e88396a35671af5d8af38039672c0616",
+  "routing/llama4-scout/survey.yaml": "c6d36c8fc79d079ef3cbb75d500234b9f2bce42f4af4752164b71473ab60a631",
+  "routing/mistralsmall32-24b/agents/mistralsmall32-24b--bim-coordinator.json": "92370d9224b6cefd15bf66090e401dbe5b26aeb51df3370763eb02c8e7ea744e",
+  "routing/mistralsmall32-24b/agents/mistralsmall32-24b--blockchain-engineer.json": "728268d8367edd009a2af943cb43e0b6700b0f86e00533746a8fce334237b921",
+  "routing/mistralsmall32-24b/agents/mistralsmall32-24b--compliance-officer.json": "0a5956e7a552a2a8bc7e794aa67c03b1908070fbd13886e1d8462e9661802393",
+  "routing/mistralsmall32-24b/agents/mistralsmall32-24b--data-engineer.json": "43d441842eebeb6bf86ab704763db6ed7bb0b90ec89df1cffc3eff00f0e90d9f",
+  "routing/mistralsmall32-24b/agents/mistralsmall32-24b--project-manager.json": "4f09b9f22b934f11bc281434272d55cda27d29261e0bf324363aec39b2ac3492",
+  "routing/mistralsmall32-24b/agents/mistralsmall32-24b--structural-engineer.json": "81f82773bd368cdeaadb9c1a12b2ad6dd811fe404224f34efc4cc43f4bd61436",
+  "routing/mistralsmall32-24b/rulefile.md": "536cf4395f844eb3e6e806a301b29269e88396a35671af5d8af38039672c0616",
+  "routing/mistralsmall32-24b/survey.yaml": "536f25699158ad07c9c5ff258ed509dcd7ac54bdf730341fd483e378c665c9da",
+  "routing/phi4-14b/agents/phi4-14b--bim-coordinator.json": "f5e30e424f8a1fc012828d3b3ccd24dcd88b4c4ed687094d57f63814ef20039a",
+  "routing/phi4-14b/agents/phi4-14b--blockchain-engineer.json": "191c17a691b7163ae5df2788bad82e7661d5d861ba91bc8ede58ce0cfa3440d2",
+  "routing/phi4-14b/agents/phi4-14b--compliance-officer.json": "a8868e93a6ef20dfa8612187a632ac6d62fb8f24469a478dd4d4496cfa542133",
+  "routing/phi4-14b/agents/phi4-14b--data-engineer.json": "50250f78c406f15fcc4711821d04a2a3ad14cf3c63321a4f42d5a618314d481b",
+  "routing/phi4-14b/agents/phi4-14b--project-manager.json": "94b377bb78e13c1af769cf13af7e274e081d771c751db95bffa1ea94e1d48e49",
+  "routing/phi4-14b/agents/phi4-14b--structural-engineer.json": "6818368be39edf393c1b2e9f0ae523af16dce446cc39652ce291129fdcfd2d7b",
+  "routing/phi4-14b/rulefile.md": "536cf4395f844eb3e6e806a301b29269e88396a35671af5d8af38039672c0616",
+  "routing/phi4-14b/survey.yaml": "1f8c24fa69addb30919a653a66c51d1b1bcd969f7010528a5c6bc1bf662bd0fb",
+  "routing/qwen3next-80b/agents/qwen3next-80b--bim-coordinator.json": "55c1f3171802ecb30aebe95c70d0079e5c59099f7950c30155fd1c0a69e57dd3",
+  "routing/qwen3next-80b/agents/qwen3next-80b--blockchain-engineer.json": "9fecedc4089d08556e2b8d2a9759987dd82ff52804164e42e061e7ef524c1cd4",
+  "routing/qwen3next-80b/agents/qwen3next-80b--compliance-officer.json": "db76b7ba2cf8988feddd118f4c9b4b048f7610568432c3731072dbb9ff58d356",
+  "routing/qwen3next-80b/agents/qwen3next-80b--data-engineer.json": "e06b34bca52805925d473243ca78a46da97e3769203a6f1484bc8e8786fca519",
+  "routing/qwen3next-80b/agents/qwen3next-80b--project-manager.json": "43128a010e38beda2e7f8b201d3342a41db69445e0fc21a42a6bea42c4daa75c",
+  "routing/qwen3next-80b/agents/qwen3next-80b--structural-engineer.json": "951047ab2545bf12487f662efdf8873d115d285db4ce208d2ee4b2986927d766",
+  "routing/qwen3next-80b/rulefile.md": "536cf4395f844eb3e6e806a301b29269e88396a35671af5d8af38039672c0616",
+  "routing/qwen3next-80b/survey.yaml": "09ba6cb35596ea76d0bd2c00a48bbbe233ea3b9f5674cd0043cbcd0da2e02986",
+  "config/prompts/expert_panel_system.txt": "4b11a3a379f45848ad6995cb8e90eb716837e9a018ab4fb94b27586dceae6bbb"
+ }
+}
