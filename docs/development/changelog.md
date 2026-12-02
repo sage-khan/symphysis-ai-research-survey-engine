@@ -4,6 +4,22 @@ All notable changes to Symphysis (formerly SAGE, formerly agentic-survey-tool). 
 are tracked separately in `diagnostics.md`.
 
 
+## 2026-12-02 (unreleased): Changes for the TrustRouter Agent Panel of December 2026
+
+- Ollama provider: engine fingerprint per call (server version, model digest, size, quantisation, parameter size) under
+  `raw["_engine"]`; card `model.options` (for example `num_ctx`) and `model.think` passed through; request options logged.
+- Guardrails: one typed outcome per sample (`success`, `model_failure`, `harness_error`) in `GuardedRun.sample_outcomes`;
+  a provider error or an empty answer with `done_reason=length` is a harness error and is not retried with the same
+  budget; repair turns unchanged.
+- BWM instrument: answer object found after removing `<think>` blocks and code fences, robust to braces in prose
+  (`extract_answer_object`); optional `require_bwm_consistency` (best-to-worst rating equal in both vectors and largest
+  in each); criterion descriptions now reach the flat prompt.
+- Logger: a rerun removes stale `sample_*` files; `result.json` adds `sample_outcomes`, per-sample consistency ratio
+  and weights, token counts, reasoning length and the fingerprint.
+- New instrument `bwm_delphi` (Delphi feedback round) and card field `qa_precheck` (default true).
+- Scripts `build_trustrouter_agent_panel_dec2026.py` and `run_trustrouter_agent_panel_dec2026.py`; survey folders under
+  `surveys/tr-agent-panel-dec2026/`.
+
 ## 2026-09-30 (release v0.1.1)
 
 - Version 0.1.0 to 0.1.1 (`pyproject.toml`, `src/symphysis/__init__.py`, `web/backend/main.py`).
