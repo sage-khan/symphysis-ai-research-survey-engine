@@ -57,11 +57,30 @@ paper and tooling repo of this family, whatever the method. WSP and VKG were exa
 - Honesty is not optional: no invented or unverified claim, no number without a file behind it. A win must be as well
   supported as a loss.
 
-## 7. Keeping iteration honest (proposed by the agent, 2026-12-04, Dan to confirm)
+## 7. Keeping iteration honest (agreed by Dan, 2026-12-04)
 
 - Iterate as much as needed on practice or development data. The locked test set is scored once, for the frozen system.
 - If the system is changed after its test results are seen, the new claim needs a fresh locked set.
 - The paper says how many variants were tried before the reported one and shows the controls (for example random edits,
   repair without the method), so the reported win is not read as one lucky pick.
+
+## 8. Sessions, memory, records (Dan, 2026-12-04)
+
+Every repo keeps, up to date and pushed:
+- **`sessions.md`**: one dated entry per working session: what Dan asked, what was done, what was found, what is open.
+- **`memory.md`**: the standing facts, decisions and preferences a new session needs.
+- **Experiment logs, records and reports** (`experiment-record.md`): what happened, which choices were made and why, who
+  decided, and the complete details, failures included.
+Keep the file where the repo already has it; otherwise create it under `docs/experiment/` or `docs/`.
+
+**Dan's words are shortened and cleaned** before they are written into any file: keep the instruction and its reason, drop
+swearing and venting. Before anything goes to a public repository, the logs are read through and edited again (swearing,
+private remarks, names and details not meant for publication).
+
+## 9. Where sources go (Dan, 2026-12-04)
+
+Every paper or page read is saved before it is read. Sources for VERITAS and its research companion repos go to
+`project-veritas/misc/` (logged in `misc/SOURCES.md`). Other repos (blogs, course work, training and the like) keep them in
+their own `references/` or literature folder, with the same provenance log.
 
 Related: `agentic-experiment-design.md`, `experiment-record.md`, `interim-result-checks.md`, `decision-requests.md`.
