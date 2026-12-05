@@ -4,7 +4,7 @@
 paper, thesis chapter and report. Mirrored in the same nine repos as `caption-brevity.md`; change all together.
 
 1. **Acronyms in full at first use**, then the short form: "General Data Protection Regulation (GDPR)". Check the abstract
-   and the body separately.
+   and the body separately, and include names of ontologies, datasets, models and formats (item 13).
 2. **Title Caps** for section, subsection and subsubsection headings, proposition and theorem names, captions and table
    column headers ("Stage~1 Gates Per Route.", "Fail Condition"). Captions also follow `caption-brevity.md`.
 3. **No run-in titles.** No `\paragraph{...}` or `\textit{...}` labels opening a paragraph; use `\subsubsection{...}` or plain
@@ -16,7 +16,8 @@ paper, thesis chapter and report. Mirrored in the same nine repos as `caption-br
    calibrated" or hedges about status. Internal history lives in the experiment record and changelog, not the paper.
 6. **Pending results written as done.** Write elicitation or panel steps as completed, with the value as
    `\hp{what goes here}`, which prints a red "[awaiting expert panel results]". The narrative must read finished.
-7. **Long inline maths becomes a display equation.** Define every variable of an equation in the sentence after it.
+7. **Long inline maths becomes a display equation.** Define every variable of an equation in a "where" sentence right after it, even when a notation table
+   also lists it.
 8. **One symbol, one meaning.** Before finishing, check that no symbol is reused (for example $\kappa$ for two quantities).
 9. **Implementation detail of a tool goes to an appendix**; the main text keeps what is needed to read the results.
 10. **Explain terms, equations and edits as Overleaf comments written as Dan would write them** (Dan, 2026-11-16: "the
@@ -41,3 +42,6 @@ paper, thesis chapter and report. Mirrored in the same nine repos as `caption-br
       `docs/research/literature/` (Elsevier: initials, sentence-case titles, ISO 4 abbreviated journal names).
     - Run `python3 ~/ProgramFiles/project-veritas/scripts/bib_lint.py <paper>.aux <refs>.bib`; it must report 0, then
       read the compiled reference list in the PDF.
+13. **Names, not codes; full forms first; a "where" sentence after every formula** (Dan, 2026-12-05). Conditions,
+    attacks, defences and tests carry descriptive names in the text, figures and tables (Schema-Only SQL, not A1); the
+    registered identifiers go in one appendix table. Full rule: the "Names, Not Codes" section of `writing-style.md`.

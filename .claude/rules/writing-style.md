@@ -56,6 +56,25 @@ dashes or making : as new em dash and your stupid tone that I dont like"). Mirro
 - **Before sending anything written as Dan**, search the draft for ":" and keep only the two allowed uses, search for
   "—", "--" and bold text, and check that every technical label was explained the first time it appears.
 
+## Names, Not Codes; Define Before Use; Explain Every Formula (mandatory, Dan, 2026-12-05)
+
+From his review of the ontology poisoning paper ("no one knows our internal wordings"). Mirrored with the section
+above and with item 13 of `paper-presentation.md`. Change all together.
+
+- **Give things names, not internal codes.** In papers, reports, slides and emails, call attacks, defences, conditions,
+  tests, variants and rules by what they do, as the VKG paper named Schema-Only SQL and Mapping-Annotated SQL. Never
+  A1, D2, H13, S2-H4, arm 1 or a rule ID in running text. Pre-registration identifiers appear once, in an appendix table
+  that maps each name to its identifier, so results stay traceable.
+- **A short code that cannot be avoided** (a notation symbol, a log key in an internal record) is defined in words before
+  its first use. Nothing is used before it is defined.
+- **Every abbreviation is written in full at first use**, in the abstract and again in the body: "Resource Description
+  Framework (RDF)". Names of ontologies, datasets, models, formats and standards count, and so do column headers.
+- **Every displayed formula is followed by a "where" sentence** that names each symbol in it: "where $n$ is the number of
+  attempts and $s_i$ is 1 if attempt $i$ is stopped". A symbol defined only in a notation table still gets the sentence.
+- **Before finishing**, search the draft for letter-and-digit codes (A1, D3, H12, S2-H4, L_2, arm), for capitalised
+  abbreviations and for display equations, and check that each code is gone, each abbreviation is spelled out at first
+  use and each equation has its "where" sentence. Do the same for figure labels and table headers.
+
 ## Emails and Updates to Co-Authors (moved 2026-12-05)
 
 The two sections on progress updates ("Updates to Co-Authors: Summary, Plots, Then Details" and "Email
