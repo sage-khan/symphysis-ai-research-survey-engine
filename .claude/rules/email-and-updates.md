@@ -61,4 +61,4 @@ every email it replaces step 3 above.
    PDF too.
 5. Everything else still holds: send from dan@go.ugr.es only, first person as Dan, no headings or bold, no mid-sentence
    colons, every term defined, no machine-local paths (repository links are fine, since they have access), remove the
-   Gmail "Tab to improve" node, and file every sent or received email with its attachments in the study repo's `docs/email-trail/` (`~/.claude/CLAUDE.md`, "Email trails as provenance", Dan, 2026-12-05).
+   Gmail "Tab to improve" node, and file every sent or received email with its attachments in the study repo's `docs/email-trail/` (Dan, 2026-12-05: one folder per message with `email.md`, `attachments/` and `SHA256SUMS`, listed in that folder's `email-trail.md`; this repo's own email-trail rule is the authority for where it lives).
