@@ -53,10 +53,11 @@ OUT = REPO_ROOT / "surveys" / RUN_ID
 DID_SEED = "trustrouter-agent-panel-dec2026"
 
 # (Ollama tag, slug, max output tokens). Reasoning models get 8192 so that their reasoning does not use up the
-# budget before the answer (pre-registration, section 3).
+# budget before the answer (pre-registration, section 3). qwen3-next raised to 12288 on 2026-12-06 (amendment of that
+# date): its reasoning used up 8192 on the six-dimension comparison; 12288 plus the longest prompt (2628) fits num_ctx.
 MODELS = [
     ("gpt-oss:120b", "gptoss-120b", 8192),
-    ("qwen3-next:80b", "qwen3next-80b", 8192),
+    ("qwen3-next:80b", "qwen3next-80b", 12288),
     ("llama4:scout", "llama4-scout", 4096),
     ("gemma3:27b", "gemma3-27b", 4096),
     ("mistral-small3.2:24b", "mistralsmall32-24b", 4096),
