@@ -1188,3 +1188,41 @@ All reviews are in `project-veritas/docs/research/Work-in-progress/reviews/`. No
 6. **Discovery and release hygiene.** The awesome-list of agent projects as a seed corpus for landscape surveys, screened by our inclusion criteria, and its data-plus-generator pattern (`product-review-awesome-ai-agents-kurilyak-dec2026.md` §9). `ratchet lint` for the rule and skill files, shrink-anything and safe-anything before release (`product-review-ratchet-agent-guardrail-linter-dec2026.md` §9; `product-review-shrink-anything-dead-code-removal-dec2026.md` §9; `product-review-safe-anything-security-scanner-dec2026.md` §9). Front-end guidance skills for the web UI (`product-review-modern-web-guidance-chrome-dec2026.md` §9).
 
 Novelty: none of the Dec-1 repositories threatens Symphysis. Not read: non-borrow sections.
+
+## Update, 2026-12-07 (Dec-7 batch, 55 links)
+
+1. **Claim quality in synthesis.**
+   - Collapse citations that copy one primary result, and mark claims with disagreeing primary sources as contested (`product-review-system-design-agentic-ai-book-code-dec2026.md` §9).
+   - Flag claims supported by a single paper. These are the corpus's "monofacts", the weakest part of any synthesis (`product-review-tracing-discovery-capacity-monofacts-dec2026.md` §9).
+   - Store an agent's synthesis as a note until a source supports it (`product-review-agentic-system-design-pandey-dec2026.md` §9).
+   - "Retrieval explains, never executes; escalate when evidence is weak" (`product-review-agentic-finance-distributional-shield-dec2026.md` §9).
+2. **Groupthink in the 17-agent runs.** When screening agents read each other's work, their errors correlate. In one run of the Agent Management Science experiments, same-wrong-answer pairs rose from 11.3 % to 32.9 % with peer reading. Measure that pair rate across agents that screen the same papers, and keep screening independent by default (`product-review-agent-management-science-results-dec2026.md` §7, §9).
+3. **A living literature graph.**
+   - EMERGE's snapshot and delta structure as the design for weekly updates (`product-review-emerge-benchmark-dataset-hf-dec2026.md` §9).
+   - Deprecating claims that newer papers refute, using the TKGU task name and operation set (`product-review-emerge-tkgu-benchmark-code-dec2026.md` §9).
+   - mnem, or its design, as a versioned literature memory, so a survey can be diffed between runs (`product-review-mnem-git-for-agent-knowledge-dec2026.md` §9).
+4. **Parsing and extraction stack.**
+   - Granite Docling V2 for conversion: 500M as the default for large corpora, 2B for table-heavy papers (`product-review-granite-docling-v2-500m-dec2026.md` §9, `product-review-granite-docling-v2-2b-dec2026.md` §9).
+   - GLiFormer for span-grounded extraction of study attributes into survey tables (`product-review-gliformer-schema-conditioned-encoder-dec2026.md` §9).
+   - Embedding Nandi 450M for whole-paper clustering and deduplication with its 32K window, and 150M as the CPU default (`product-review-embeddingnandi-450m-dec2026.md` §9, `product-review-embeddingnandi-150m-dec2026.md` §9).
+   - Granite Embedding Vision R2 for page-image retrieval of figures and results tables (`product-review-granite-embedding-vision-r2-dec2026.md` §9).
+5. **Evaluation.**
+   - Build leak-free slices: a question written from a passage leaks its answer (`product-review-huggingface-relore-project-memory-dec2026.md` §9).
+   - Present extraction accuracy per item in an inspectable viewer (`product-review-docling-benchmark-explorer-dec2026.md` §9).
+6. **Product features.**
+   - A per-turn token and cost meter for long runs (`product-review-freehand-minimal-agent-harness-dec2026.md` §9).
+   - An append-only conversation with server-side compaction (`product-review-mini-harness-teaching-agent-harness-dec2026.md` §9).
+   - A `/research`-style per-question note saved with primary sources only (`product-review-aihero-mattpocock-skills-dec2026.md` §9).
+   - A Markdown task board with context packs (`product-review-clara-agent-project-board-dec2026.md` §9).
+   - Editable draw.io figure output checked by the drawio checker (`product-review-drawio-design-skill-dec2026.md` §9).
+   - A DESIGN.md for the web interface (`product-review-awesome-design-md-dec2026.md` §9).
+   - A2A exposure through Hybro, low priority (`product-review-hybro-a2a-interoperability-platform-dec2026.md` §9).
+7. **Development tooling, no research impact.**
+   - Agent Orchestrator for supervising parallel coding agents (`product-review-untrivial-agent-orchestrator-aug2026.md`, updated 2026-12-07).
+   - Auryn or graphify for code navigation (`product-review-auryn-falkordb-codegraph-dec2026.md` §9).
+   - LikeC4 for architecture docs (`product-review-likec4-architecture-as-code-dec2026.md` §9).
+   - The quantum-safe scanner once in CI (`product-review-quantum-safe-pqc-migration-skill-dec2026.md` §9).
+   - review-canvas as a local viewer only, since it has no licence (`product-review-review-canvas-visual-code-review-dec2026.md` §9).
+   - Raft's channel model is not reusable because of its licence (`product-review-raft-human-agent-workspace-dec2026.md` §9).
+
+Novelty: low. Nothing in the batch is a survey engine.
