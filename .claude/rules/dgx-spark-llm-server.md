@@ -5,8 +5,9 @@ and projects. Full documentation (hardware, Tailscale, SSH, Ollama, Open WebUI, 
 call it, admin, open items): `~/ProgramFiles/project-veritas/docs/infrastructure/dgx-spark-llm-server.md`
 (github.com/sage-khan/project-veritas, same path). **Read it before any run, setup step or model download on the Spark.**
 Mirrored in `project-veritas`, `project-cogtwins`, `a2a-mcp-pqc`, `ontology-extraction-llm-pdf`, `VKG4SCADA-Wind`, `trustrouter`, `inverse-GNN-attack-defence`,
-`fca-guided-ontology-gen-llms`, `agenticai-polyglot-dataops-security`, `symphysis-ai-research-survey-engine` and
-`subskill-subrules` (`.claude/rules/dgx-spark-llm-server.md` in each). Change all together, and update the doc first.
+`fca-guided-ontology-gen-llms`, `agenticai-polyglot-dataops-security`, `symphysis-ai-research-survey-engine`, `subskill-subrules`, `ai-enhanced-nanoparticle-design-optimization`,
+`aps-ontology-poisoning-review`, `aps-study5`, `SLM-wsp4sparql`, `wind-blade-damage-classifier-shapbpt` and
+`wsp-unlearning-tofu` (`.claude/rules/dgx-spark-llm-server.md` in each). Change all together, and update the doc first.
 
 - **Where:** Tailscale name `dgx-spark`, address `100.87.205.89`, SSH `ssh dgx-spark-1` (key-based, port 2222, user `cognitia_1_ipmlab`;
   alias in the laptop's `~/.ssh/config`, see doc section 4.5; Tailscale SSH browser check is the fallback and an agent never signs in). Credentials only in `project-veritas/docs/internal/spark.md` (gitignored);
@@ -18,6 +19,9 @@ Mirrored in `project-veritas`, `project-cogtwins`, `a2a-mcp-pqc`, `ontology-extr
 - **Which machine:** models above 16 GB of weights and multi-user serving go to the Spark; studies already run on
   `veritas` stay there. Spark Ollama 0.40.15, Spark vLLM and `veritas` Ollama 0.35.0 are three engine conditions: never mix
   them in one comparison, never rerun a `veritas` baseline on the Spark.
+- **CogTwins LLM calls go to the Spark (Dan, 2026-12-07).** Every CogTwins stack on `veritas` reads its LLM endpoint
+  from `SPARK_OLLAMA_URL`, so the `veritas` GPU stays free for other experiments. Frozen `veritas` studies are not rerun
+  on the Spark; to reproduce one, set `OLLAMA_HOST` to the `veritas` Ollama for that run (doc section 7.1).
 - **Shared machine:** before a timed run check `/api/ps`, `sudo docker ps` and plain `nvidia-smi` (query fields show N/A on
   unified memory); never time a run while another engine or user is busy. Record the engine fingerprint (machine, engine
   and version, model tag and digest or HF revision, quantisation, context, slots, KV type) in every run row.
