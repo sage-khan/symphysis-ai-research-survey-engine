@@ -33,6 +33,7 @@ Some rule detail lives in `.claude/rules/` files with `paths:` frontmatter. Clau
 | Running an experiment, hardware and engine disclosure, hosted APIs, reliability and harness disclosure | `agentic-experiment-run.md` |
 | Scoring or reviewing results, hand QA, failure catalogue, paired statistics, harness improvement | `agentic-experiment-quality.md` |
 | Writing an email, status update or report to a co-author, supervisor or any reader (also in Chrome) | `email-and-updates.md` |
+| Writing or editing any prose, email, comment, review reply or post as Dan (AI-tell catalogue, variation, self-check) | `ai-tells-detail.md` |
 
 Originals from before this split: `.claude/rule-backups-2026-10-14-instruction-budget-split/`.
 
