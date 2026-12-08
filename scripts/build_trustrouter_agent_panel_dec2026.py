@@ -29,7 +29,7 @@ Usage (from the repository root):
 Routing task (secondary, pre-registration Section 3 and its amendment): each of the 36 agents routes the 40 described
 records of the human second-round questionnaire (Parts 3 and 4 of round2_spec.json in the trustrouter repo), in its
 words, three repeats, instrument choice_grid. The four record pages are shown in the questionnaire's order (humans get
-them in random order). Context 32768 and output 12288 tokens for the two reasoning models (gpt-oss, qwen3-next), since
+them in random order). Context 32768 and output 12288 tokens for the reasoning models (gpt-oss, qwen3-next, deepseek-r1, qwen4), since
 40 answers and the reasoning need more room than one comparison.
 Author: Muhammad Danyal Khan.
 """
@@ -48,20 +48,36 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 from symphysis.agent_card import GuardrailsSpec, ModelSpec, PermissionsSpec, RagSpec, SamplingSpec, new_card
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-RUN_ID = "tr-agent-panel-dec2026"
+# Roster amendment of 2026-12-08 (Dan): bigger models and a newer engine. The registered panel of 2026-12-06 (MODELS_V1,
+# Ollama 0.40.15) stays in surveys/tr-agent-panel-dec2026 and is reported as a sensitivity result; the amended panel is
+# built here and runs round 1 again in full on Ollama 0.40.21, which qwen4 needs.
+RUN_ID = "tr-agent-panel-dec2026b"
 OUT = REPO_ROOT / "surveys" / RUN_ID
 DID_SEED = "trustrouter-agent-panel-dec2026"
 
 # (Ollama tag, slug, max output tokens). Reasoning models get 8192 so that their reasoning does not use up the
 # budget before the answer (pre-registration, section 3). qwen3-next raised to 12288 on 2026-12-06 (amendment of that
 # date): its reasoning used up 8192 on the six-dimension comparison; 12288 plus the longest prompt (2628) fits num_ctx.
-MODELS = [
+MODELS_V1 = [
     ("gpt-oss:120b", "gptoss-120b", 8192),
     ("qwen3-next:80b", "qwen3next-80b", 12288),
     ("llama4:scout", "llama4-scout", 4096),
     ("gemma3:27b", "gemma3-27b", 4096),
     ("mistral-small3.2:24b", "mistralsmall32-24b", 4096),
     ("phi4:14b", "phi4-14b", 4096),
+]
+
+# Amended roster (2026-12-08): mistral-small3.2:24b becomes mistral-large:123b (same family), phi4:14b becomes
+# deepseek-r1:70b (no larger Phi exists), and qwen4:35b-a3b is added. The two new reasoning models get 12288 like
+# qwen3-next. Unchanged models keep their agent ids, so their DIDs and seeds match round 1 of 2026-12-06.
+MODELS = [
+    ("gpt-oss:120b", "gptoss-120b", 8192),
+    ("qwen3-next:80b", "qwen3next-80b", 12288),
+    ("llama4:scout", "llama4-scout", 4096),
+    ("gemma3:27b", "gemma3-27b", 4096),
+    ("mistral-large:123b", "mistrallarge-123b", 4096),
+    ("deepseek-r1:70b", "deepseekr1-70b", 12288),
+    ("qwen4:35b-a3b", "qwen4-35b", 12288),
 ]
 
 ROLES = [
