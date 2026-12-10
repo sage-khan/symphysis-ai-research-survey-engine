@@ -17,7 +17,7 @@ Mirrored in `project-veritas`, `project-cogtwins`, `a2a-mcp-pqc`, `ontology-extr
 - **Nothing leaves the lab.** No hosted APIs and no Ollama cloud models from the Spark; models only come in. Restricted data
   (NADARA, company data) goes only through our harness to its local endpoints, never into Open WebUI and never to an API.
 - **Which machine:** models above 16 GB of weights and multi-user serving go to the Spark; studies already run on
-  `veritas` stay there. Spark Ollama 0.40.15, Spark vLLM and `veritas` Ollama 0.35.0 are three engine conditions: never mix
+  `veritas` stay there. Spark Ollama 0.40.21 (since 2026-12-09 19:46; 0.40.15 before), Spark vLLM and `veritas` Ollama 0.35.0 are separate engine conditions, and so are the two Spark Ollama versions: never mix
   them in one comparison, never rerun a `veritas` baseline on the Spark.
 - **CogTwins LLM calls go to the Spark (Dan, 2026-12-07).** Every CogTwins stack on `veritas` reads its LLM endpoint
   from `SPARK_OLLAMA_URL`, so the `veritas` GPU stays free for other experiments. Frozen `veritas` studies are not rerun
@@ -28,4 +28,8 @@ Mirrored in `project-veritas`, `project-cogtwins`, `a2a-mcp-pqc`, `ontology-extr
 - **GPU check before every run (2026-11-09).** Ollama on the Spark silently ran on the CPU until a damaged CUDA library was
   replaced. Before a run, `ollama ps` must say `100% GPU`; a CPU run is a harness error (doc section 5.1 and
   `docs/infrastructure/dgx-spark/ollama-cpu-fallback-fix-2026-11-09.md`). Check bytes on disk or a test call, not a log line.
+- **Fit before load (2026-12-10).** Unified memory gives no clean out-of-memory error. A model that does not fit beside
+  vLLM hangs the whole Spark (mistral-large:123b did, for ten hours, vLLM users included). Before loading, the model's full
+  size (`ollama ps`, KV cache included) plus about 8 GiB must fit in `MemAvailable`; if not, wait for a window with vLLM
+  stopped (doc section 6).
 - **Offline, SSH-check timeout, out-of-memory at load, Wi-Fi drop** are harness errors, never model failures.
