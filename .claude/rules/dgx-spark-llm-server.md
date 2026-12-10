@@ -29,7 +29,9 @@ Mirrored in `project-veritas`, `project-cogtwins`, `a2a-mcp-pqc`, `ontology-extr
   replaced. Before a run, `ollama ps` must say `100% GPU`; a CPU run is a harness error (doc section 5.1 and
   `docs/infrastructure/dgx-spark/ollama-cpu-fallback-fix-2026-11-09.md`). Check bytes on disk or a test call, not a log line.
 - **Fit before load (2026-12-10).** Unified memory gives no clean out-of-memory error. A model that does not fit beside
-  vLLM hangs the whole Spark (mistral-large:123b did, for ten hours, vLLM users included). Before loading, the model's full
-  size (`ollama ps`, KV cache included) plus about 8 GiB must fit in `MemAvailable`; if not, wait for a window with vLLM
-  stopped (doc section 6).
+  vLLM hangs the whole Spark (mistral-large:123b did, for ten hours, vLLM users included). Before loading, the model's real footprint plus about 8 GiB must fit in
+  `MemAvailable`. `ollama ps` understates it by 7 to 10 GiB on the Spark, so use the measured drop in `MemAvailable` from
+  an earlier load at the same context, or ps size plus about 16 GiB; a larger `num_ctx` adds KV cache. If it does not fit,
+  wait for a window with vLLM stopped (doc section 6). A run that loads several models carries a watch that stops it and
+  unloads its own model when `MemAvailable` falls below about 3 GiB (llama4:scout left only 2 GiB on 2026-12-10).
 - **Offline, SSH-check timeout, out-of-memory at load, Wi-Fi drop** are harness errors, never model failures.
