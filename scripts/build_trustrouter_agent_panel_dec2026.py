@@ -80,6 +80,11 @@ MODELS = [
     ("qwen4:35b-a3b", "qwen4-35b", 12288),
 ]
 
+# Routing output budget per model where 12288 is not enough (harness fix under item 9 of the pre-registration,
+# 2026-12-11 00:00): qwen4:35b-a3b used up 12288 tokens on reasoning in 2 of its first 13 routing calls (empty answer,
+# done_reason=length). Its longest routing prompt is 7159 tokens, so 24576 still fits the routing context of 32768.
+ROUTING_MAX_TOKENS = {"qwen4-35b": 24576}
+
 ROLES = [
     ("bim-coordinator", "BIM Coordinator",
      "A BIM coordinator with 10+ years managing multi-stakeholder Building Information Models "
@@ -334,7 +339,7 @@ def build_routing(spec_file: Path) -> list:
         (d / "rulefile.md").write_text(ROUTING_RULES, encoding="utf-8")
         big = max_tokens > 4096
         for role_slug, role_name, role_desc in ROLES:
-            card = build_card(model, slug, 12288 if big else max_tokens, role_slug, role_name, role_desc,
+            card = build_card(model, slug, ROUTING_MAX_TOKENS.get(slug, 12288 if big else max_tokens), role_slug, role_name, role_desc,
                               qa_precheck=False, instrument="choice_grid", num_ctx=32768 if big else 16384)
             card.write(d / "agents" / f"{card.agent_id}.json")
         manifest.append({"survey": f"routing/{slug}", "model": model, "agents": len(ROLES), "items": n_items})
