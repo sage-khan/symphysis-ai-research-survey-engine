@@ -83,7 +83,7 @@ MODELS = [
 # Routing output budget per model where 12288 is not enough (harness fix under item 9 of the pre-registration,
 # 2026-12-11 00:00): qwen4:35b-a3b used up 12288 tokens on reasoning in 2 of its first 13 routing calls (empty answer,
 # done_reason=length). Its longest routing prompt is 7159 tokens, so 24576 still fits the routing context of 32768.
-ROUTING_MAX_TOKENS = {"qwen4-35b": 24576}
+ROUTING_MAX_TOKENS = {"qwen4-35b": 24576, "gptoss-120b": 24576, "deepseekr1-70b": 24576}
 
 ROLES = [
     ("bim-coordinator", "BIM Coordinator",
