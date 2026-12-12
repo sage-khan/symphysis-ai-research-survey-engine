@@ -130,7 +130,7 @@ concept of one agent spawning another. This plan:
      survey elicitation,             coding-heavy tasks
      ReAct + ToolCallAgent,          outside the survey
      native Ollama + cloud,          domain: FCA harness
-     MCP, browser, sandbox)          work, CreatorFlow's
+     MCP, browser, sandbox)          work, Farocast's
           |                          future script agent)
           +----------------+----------------+
                            |
@@ -191,7 +191,7 @@ src/symphysis/
 +-- audit/
 |   +-- events.py         # NEW: typed event shapes (spawn_declared, tool_called, level_completed, escalated, ...)
 |   +-- logger.py         # = today's storage.py's write_* methods, generalized
-|   +-- sinks.py          # NEW: pluggable sinks (filesystem, matching CreatorFlow's DB-backed trace.py shape)
+|   +-- sinks.py          # NEW: pluggable sinks (filesystem, matching Farocast's DB-backed trace.py shape)
 |
 +-- sandbox/
     +-- docker.py         # gates OpenManus's python_execute/bash tools, only for roles policy grants it
@@ -537,7 +537,7 @@ inside the flow) is not — see its own note below.**
     `policy/capability.py`'s `code_execution`/`filesystem_write`
     capabilities, granted to no role by default. This phase exists for
     reuse of this control plane beyond pure survey elicitation (the FCA
-    ablation harness, CreatorFlow's future script-generation agent), not
+    ablation harness, Farocast's future script-generation agent), not
     for Symphysis's own BWM/AHP flow, and should not be built until one of
     those consumers actually needs it.
 24. `runtime/opencode.py`: adapter following the same `RuntimeBackend`

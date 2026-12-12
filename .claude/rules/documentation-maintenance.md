@@ -53,7 +53,7 @@ Alongside `docs/development/changelog.md` and `diagnostics.md`, this repo
 maintains three more files for working *with* an AI assistant across
 sessions, not for the reader of the finished project — the same pattern
 used in `coder-with-vibes-taylor-francis` and `ec-council`, and now in
-`creator-flow`. All three live under `.claude/`, not the repo root, to keep
+`farocast-sagekhan` (Farocast, formerly creator-flow). All three live under `.claude/`, not the repo root, to keep
 the root clean (this project may see an open-source release, per its own
 roadmap):
 

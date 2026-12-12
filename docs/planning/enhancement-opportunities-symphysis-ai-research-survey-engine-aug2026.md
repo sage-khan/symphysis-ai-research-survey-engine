@@ -235,11 +235,11 @@ the most sophisticated agent-identity-plus-trace implementation in this entire m
 review campaign, not merely an assumption carried forward from the earlier batch.
 
 **Concrete next step, grounded in what already exists rather than a new design**:
-`creator-flow/shared/agent_card/` is a working, already-shipped proof that this exact code
+`farocast-sagekhan/shared/agent_card/` is a working, already-shipped proof that this exact code
 generalizes past Symphysis's own survey-elicitation domain: its `card.py` and `did_key.py`
 docstrings state outright they were ported/adapted from Symphysis's own files, and its
 `trace.py` is wired into CreatorFlow's real database (`agent_runs.trace_ref`) as a shipped
-Phase 1 feature (see `enhancement-opportunities-creator-flow-aug2026.md`'s own 2026-08-31
+Phase 1 feature (see `enhancement-opportunities-farocast-aug2026.md`'s own 2026-08-31
 section for the full detail, including a real capability gap the hand-port introduced:
 CreatorFlow's copy dropped Symphysis's `issue_credential`/`verify_credential` Verifiable-
 Credential methods). Two repos independently maintaining hand-synced copies of the same three
