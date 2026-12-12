@@ -19,10 +19,10 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Set up Python 3.11
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: "3.11"
 
@@ -48,10 +48,10 @@ jobs:
     needs: validate
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Set up Python 3.11
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: "3.11"
           cache: pip
@@ -82,10 +82,10 @@ jobs:
     needs: validate
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Set up Python 3.11
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: "3.11"
 
@@ -104,7 +104,7 @@ jobs:
         run: /tmp/clean-install/bin/python scripts/verify_clean_install.py
 
       - name: Upload built distributions
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: symphysis-dist
           path: dist/
@@ -136,8 +136,50 @@ jobs:
     environment:
       name: production
 
+    # id-token: write lets the runner sign in to Tailscale with GitHub's OIDC token (workload identity federation),
+    # which needs no stored secret and never expires.
+    permissions:
+      contents: read
+      id-token: write
+
+    # Tailscale sign-in, first match wins (2026-12-12). Every deploy from 2026-11-17 on failed with "invalid key:
+    # API key does not exist": TAILSCALE_AUTHKEY was set on 2026-08-03 and Tailscale auth keys expire after at most
+    # 90 days. The two routes below do not expire.
+    #   oidc:    repository variable TS_OIDC_CLIENT_ID and TS_OIDC_AUDIENCE (Tailscale trust credential for this
+    #            repository, environment production; no secret at all).
+    #   oauth:   secrets TS_OAUTH_CLIENT_ID and TS_OAUTH_SECRET (Tailscale OAuth client with the auth_keys scope).
+    #   authkey: secret TAILSCALE_AUTHKEY, the old route, kept only as a fallback; it expires.
+    # The first two need the tag in TS_TAGS (default tag:ci) to exist in the tailnet policy and to reach the server.
+    env:
+      TS_MODE: ${{ (vars.TS_OIDC_CLIENT_ID != '' && vars.TS_OIDC_AUDIENCE != '') && 'oidc' || ((secrets.TS_OAUTH_CLIENT_ID != '' && secrets.TS_OAUTH_SECRET != '') && 'oauth' || 'authkey') }}
+      TS_TAGS: ${{ vars.TS_TAGS || 'tag:ci' }}
+
     steps:
-      - name: Connect to Tailscale
+      - name: Report Tailscale sign-in route
+        run: |
+          echo "Tailscale sign-in route: $TS_MODE"
+          if [ "$TS_MODE" = authkey ]; then
+            echo "::warning::Deploy signs in with TAILSCALE_AUTHKEY, which expires after at most 90 days. Set TS_OIDC_CLIENT_ID and TS_OIDC_AUDIENCE (or the OAuth pair) to stop this recurring."
+          fi
+
+      - name: Connect to Tailscale (OIDC trust credential)
+        if: env.TS_MODE == 'oidc'
+        uses: tailscale/github-action@v4
+        with:
+          oauth-client-id: ${{ vars.TS_OIDC_CLIENT_ID }}
+          audience: ${{ vars.TS_OIDC_AUDIENCE }}
+          tags: ${{ env.TS_TAGS }}
+
+      - name: Connect to Tailscale (OAuth client)
+        if: env.TS_MODE == 'oauth'
+        uses: tailscale/github-action@v4
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: ${{ env.TS_TAGS }}
+
+      - name: Connect to Tailscale (auth key, expires)
+        if: env.TS_MODE == 'authkey'
         uses: tailscale/github-action@v4
         with:
           authkey: ${{ secrets.TAILSCALE_AUTHKEY }}
@@ -175,7 +217,10 @@ jobs:
 
             echo "=== Recreating backend container (detached) ==="
             docker rm -f sage-backend 2>/dev/null || true
+            # --restart unless-stopped: the container had no restart policy, so the veritas reboot of
+            # 2026-10-11 left the backend down (Exited 255) until the next deploy.
             docker run -d --name sage-backend \
+              --restart unless-stopped \
               --network host \
               -v "$(pwd)":/app \
               -w /app \
