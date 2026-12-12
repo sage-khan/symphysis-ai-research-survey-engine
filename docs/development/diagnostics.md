@@ -4,6 +4,30 @@ Bugs found, their root cause, and the fix. Kept separate from
 `changelog.md` (which tracks what changed) so root causes stay easy to find
 later.
 
+## Every deploy failed from 2026-11-17: Tailscale auth key expired; backend down since the veritas reboot
+
+**Found:** 2026-12-12, CI/CD history. Every run on `main` from 2026-11-17 to 2026-12-12 ended red (29 failed, 6 cancelled by a newer push), while
+Validate, Test and Package passed in every failed one. Only "Deploy to production server" failed, always at "Connect to
+Tailscale", five attempts each ending in `backend error: invalid key: API key does not exist`. The last green run was
+2026-09-30.
+
+**Root cause:** the repository secret `TAILSCALE_AUTHKEY` was set on 2026-08-03. Tailscale auth keys expire after at
+most 90 days and an expired key is deleted, hence "does not exist". No push happened between 2026-09-30 and
+2026-11-17, so the first run after expiry was the first failure. The action itself now marks `authkey` as deprecated
+in favour of an OAuth client.
+
+Second finding while checking the server: the backend container `sage-backend` on `veritas` has been `Exited (255)`
+since 2026-10-11 14:05 UTC, still on commit e4f8e96 (2026-09-30). It was started without a restart policy, so a host
+restart left it down, and with deploys failing nothing brought it back. The frontend is a `nohup` Vite process and
+is gone too (ports 8100 and 5180 closed).
+
+**Fix:** (1) the deploy job now prefers a non-expiring sign-in: a Tailscale OIDC trust credential bound to this
+repository and its `production` environment (needs `id-token: write`, no stored secret), or an OAuth client; the auth
+key stays only as a fallback that warns. (2) `--restart unless-stopped` on the backend container. Needs one step in
+the Tailscale admin console by the tailnet owner: create the trust credential (or OAuth client) with the `auth_keys`
+scope and tag `tag:ci`, allow `tag:ci` to reach the server on 22, 8100 and 5180 in the policy, then set the repository
+variables. The next push to `main` then deploys. The frontend still does not survive a host restart; open item.
+
 ## Vendored OpenManus's ToolChoice.REQUIRED crashed the whole sample on one dropped tool call, instead of retrying
 
 **Found:** live run of the real ReAct/tool-calling harness (`runtime_backend:

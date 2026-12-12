@@ -4,6 +4,16 @@ All notable changes to Symphysis (formerly SAGE, formerly agentic-survey-tool). 
 are tracked separately in `diagnostics.md`.
 
 
+## 2026-12-12: CI/CD Deploy Sign-In and Node 24 Actions
+
+- Deploy job signs in to Tailscale by the first configured route: OIDC trust credential (repository variables
+  `TS_OIDC_CLIENT_ID`, `TS_OIDC_AUDIENCE`, no secret), OAuth client (secrets `TS_OAUTH_CLIENT_ID`, `TS_OAUTH_SECRET`),
+  then the old `TAILSCALE_AUTHKEY` with a warning that it expires. Tags from `TS_TAGS` (default `tag:ci`).
+- Actions on Node 24: `actions/checkout@v5`, `actions/setup-python@v6`, `actions/upload-artifact@v6`,
+  `actions/download-artifact@v7` (ci-cd and publish workflows).
+- Backend container started with `--restart unless-stopped`. Root causes in `diagnostics.md`.
+
+
 ## 2026-12-02 (unreleased): Changes for the TrustRouter Agent Panel of December 2026
 
 - Ollama provider: engine fingerprint per call (server version, model digest, size, quantisation, parameter size) under
