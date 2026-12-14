@@ -28,6 +28,17 @@ the Tailscale admin console by the tailnet owner: create the trust credential (o
 scope and tag `tag:ci`, allow `tag:ci` to reach the server on 22, 8100 and 5180 in the policy, then set the repository
 variables. The next push to `main` then deploys. The frontend still does not survive a host restart; open item.
 
+**Manual deploy, 2026-12-14 (exception approved by the maintainer for this day only):** while the Tailscale sign-in
+of the pipeline waits for the trust credential, the maintainer ordered the server to be updated by hand over
+`ssh veritas`. At 09:18 CET the checkout `~/projects/symphysis-ai-research-survey-engine` was fast-forwarded from
+e4f8e96 to 867a777 (`git pull --ff-only`; the untracked `surveys/bsi-hawc-bwm/` was left alone), and both services
+were recreated with exactly the commands of the deploy step in `.github/workflows/ci-cd.yml` (backend container with
+`--restart unless-stopped`, frontend Vite server through the PID file). Health checked from the server and over
+Tailscale from a laptop: `/api/health` returned `{"status":"ok"}` and the frontend 200. Per the GitOps rules this is a
+manual change outside the pipeline, hence recorded here; the next green deploy recreates both services from `main` and
+closes it. Follow-up: the maintainer sets the Tailscale trust credential and the variables `TS_OIDC_CLIENT_ID` and
+`TS_OIDC_AUDIENCE` (from 2026-12-15).
+
 ## Vendored OpenManus's ToolChoice.REQUIRED crashed the whole sample on one dropped tool call, instead of retrying
 
 **Found:** live run of the real ReAct/tool-calling harness (`runtime_backend:
