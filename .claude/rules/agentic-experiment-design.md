@@ -54,6 +54,15 @@ data to a hosted API.
     count. Report optimiser tokens separately and the break-even in runs.
 13. **Explainability.** Log every agent output, tool call, tool result and source chunk so each decision traces to
     its cause. Disclose the harness (rules, skills, tools, loops, budgets) with every result.
+    For every LLM or SLM call in every stage (data or example generation, teacher, judge, builder, evaluated model) the
+    raw record is kept for review and reproducibility (Dan, 2026-12-16):
+    - the exact request (messages and all settings) and the raw response as received, stream chunks included;
+    - the reasoning the model returns (thinking blocks, reasoning fields, summaries). Request it wherever the provider
+      offers it, decided before the run because it can change the settings. Where only a summary or nothing comes back,
+      the record says so, and reasoning is never written from memory;
+    - model ID, provider, time, usage, cost and stop reason, and the full session transcripts of agent harnesses.
+    A script that keeps only the answer text is a harness error. Logs go into the repo, compressed and with secrets
+    removed, while the run is going; files too large for git stay on the server with a manifest.
 
 ## Terminology (2026-10-13, Dan)
 
