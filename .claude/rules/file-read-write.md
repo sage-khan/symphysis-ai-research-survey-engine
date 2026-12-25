@@ -16,9 +16,11 @@ The primary goals are:
 
 ### Backups and versioning
 - Before modifying any existing file:
-  - Create a full backup copy
-  - Preserve timestamps and permissions when possible
-- Do not delete backups unless explicitly instructed.
+  - If git tracks it and it has no uncommitted changes, git is the backup: commit before and after the change, and make no copy.
+  - Otherwise (untracked, or with uncommitted changes) create a full backup copy, preserving timestamps and permissions when possible.
+- Backups do not pile up (Dan, 2026-12-25, after 4,243 copies of three catalogues filled 33.6 GB in project-veritas): keep the newest
+  10 copies of each file plus the newest of each month, and remove older copies once git holds them unchanged. Never delete a
+  backup that is the only copy of a version.
 
 **Note:** In some cases like csv's or txt's, where you just need to add info at end of document, you can use the relevant python or linux command to add the specific test at End of File.
 
