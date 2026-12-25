@@ -49,6 +49,17 @@ in step as the core's header says.
     statement traces to a public source, and the list of sources goes in the record. A task the card makes a lookup is
     called a lookup.
 
+24a. **A new method is written out in full from its primary paper (Dan, 2026-12-25).** Methods such as weight-space
+    programming (WSP), FuRA, evolution strategies on language-model weights or a new reward or optimiser variant are new and
+    are not part of the training data of the model that must carry them out, so a prompt that only names them gets the model's
+    guess. Every prompt, task file or context card for an agent that must apply such a method says in detail what the method is
+    and how it is done, written from the primary source paper (read in full, appendices included, saved to `project-veritas/misc/`
+    first): the procedure step by step, inputs and outputs, what the method may and may not use, the paper's own cautions and
+    failure cases, and its setup (models, budgets, turns, acceptance rules). The source texts themselves go into the agent's reach as
+    files where the sandbox allows, and the prompt cites each with its identifier; a summary alone is not enough. A bare name
+    ("do WSP", "use FuRA") is a defect, since it measures the model's guess at the method and breaks replication
+    (`experiment-conduct.md` section 2). The record says which source texts the agent was given.
+
 ## Plan check, rehearsal and approval gate (2026-11-10, Dan; from a dynamic-workflow write-up, Khan, Level Up Coding, 19 Oct 2026, a blog: indicative only, not citable)
 
 38. **Gate any executable plan before it spends.** Applies to every planner whose output is run (lead-written plans, agent
