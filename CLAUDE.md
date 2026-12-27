@@ -51,3 +51,11 @@ even when the core stays over the threshold. Back up every original under `.clau
 and check by script that each line of the original survives in the new files. A file mirrored in other repos is split
 the same way in every repo that holds it. Mirrored in `~/.claude/CLAUDE.md` and the CLAUDE.md of every sage-khan repo;
 change all together.
+
+## Design and video skills (Dan, 2026-12-27)
+
+Installed globally in `~/.claude/skills`, so they work in this repo too:
+
+- `/awesome-design-md`: before any UI, page or dashboard work, read this repo's `DESIGN.md` (write one from the skill first if
+  there is none), borrow rules from the reference systems, never a company's identity, and check by screenshots.
+- `/watch`: watch a YouTube video or a local film (frames plus captions, read locally).
