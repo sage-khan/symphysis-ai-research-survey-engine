@@ -3,6 +3,26 @@
 Created: 2026-10-14. Legend: [x] done, [~] in progress, [ ] open, [!] blocked or needs a decision.
 Owner is Dan unless stated.
 
+## Symphysis upgrade, requests of 2026-12-28 (Dan)
+
+Each line is one request from Dan's prompt. The detailed work list built from them follows below once the research is in.
+
+- [~] R1 Use the awesome-design-md skill and recheck how the UI can improve.
+- [~] R2 Check our docs and project-veritas for existing enhancement plans.
+- [ ] R3 Own review of the whole software and how it can improve.
+- [ ] R4 Survey input from PDF, DOCX, MD, TXT and LimeSurvey files.
+- [ ] R5 Different agents answer surveys, on local LLMs and on OpenRouter-type APIs.
+- [ ] R6 Set different context per agent, with tool use and guardrails controlled per agent.
+- [ ] R7 Error correction.
+- [ ] R8 Prompts optimised for specific tasks instead of generic ones.
+- [ ] R9 Speed.
+- [ ] R10 Research similar tools and modules in other repos.
+- [ ] R11 A Claude Code level harness, so agents answer like real experts.
+- [ ] R12 Agent DID setup needs a lot of work.
+- [ ] R13 UI/UX needs a lot of work.
+- [ ] R14 Detailed TODO list, then complete it one by one.
+- [ ] R15 Keep sessions.md and memory.md filled in.
+
 ## Try Symphysis on AgenticOS before writing more runtime code (added 2026-10-14, Dan approved)
 
 Source: `project-veritas/docs/research/Work-in-progress/reviews/product-review-agenticos-oct2026.md` §5, and
