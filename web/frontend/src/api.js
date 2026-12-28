@@ -1,10 +1,16 @@
 const BASE = import.meta.env.VITE_API_BASE || "http://localhost:8000";
 
 async function request(path, options = {}) {
-  const resp = await fetch(`${BASE}${path}`, {
-    headers: options.body instanceof FormData ? undefined : { "Content-Type": "application/json" },
-    ...options,
-  });
+  let resp;
+  try {
+    resp = await fetch(`${BASE}${path}`, {
+      headers: options.body instanceof FormData ? undefined : { "Content-Type": "application/json" },
+      ...options,
+    });
+  } catch (err) {
+    // fetch rejects only when the server cannot be reached; say where it was looked for
+    throw new Error(`Cannot reach the Symphysis backend at ${BASE} (${err.message}). Is it running?`);
+  }
   if (!resp.ok) {
     let detail = resp.statusText;
     try {

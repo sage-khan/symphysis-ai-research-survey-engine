@@ -18,8 +18,13 @@ export default function KnowledgeBasesTab() {
 
   async function refresh() {
     setLoading(true);
-    setKbs(await api.listKnowledgeBases());
-    setLoading(false);
+    try {
+      setKbs(await api.listKnowledgeBases());
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
   }
 
   useEffect(() => {

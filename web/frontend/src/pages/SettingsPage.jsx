@@ -32,7 +32,7 @@ function OllamaEndpointSettings() {
   }
 
   useEffect(() => {
-    refresh();
+    refresh().catch((err) => setError(String(err.message || err)));
   }, []);
 
   function choosePreset(key) {
@@ -211,7 +211,7 @@ function ApiKeySettings({ title, description, keyProviders }) {
   }
 
   useEffect(() => {
-    refresh();
+    refresh().catch((err) => setError(String(err.message || err)));
   }, []);
 
   async function handleSave() {
@@ -286,7 +286,7 @@ function ConfigSettings() {
   }
 
   useEffect(() => {
-    refresh();
+    refresh().catch((err) => setError(String(err.message || err)));
   }, []);
 
   function setPath(path, value) {
@@ -498,7 +498,7 @@ function RulesSettings() {
   }
 
   useEffect(() => {
-    refresh();
+    refresh().catch((err) => setError(String(err.message || err)));
   }, []);
 
   async function handleSave() {

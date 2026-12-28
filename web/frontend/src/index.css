@@ -207,3 +207,17 @@ tr:last-child td {
   font-size: 12px;
 }
 .markdown-body ul { padding-left: 20px; }
+
+/* Phones: the sidebar becomes a bar on top and the page uses the full width. !important because the layout is set
+   inline in App.jsx. Wide tables scroll inside their panel instead of widening the page. */
+@media (max-width: 767px) {
+  .panel { overflow-x: auto; }
+  .app-shell { flex-direction: column; }
+  .app-side { width: auto !important; height: auto !important; position: static !important; padding: 16px !important;
+    border-right: none !important; border-bottom: 1px solid var(--border); }
+  .app-side > div:first-child { margin-bottom: 12px !important; }
+  .app-side nav { display: flex; gap: 4px; flex-wrap: wrap; }
+  .app-side nav .btn { width: auto !important; margin-bottom: 0 !important; }
+  .app-version { display: none; }
+  .app-main { padding: 20px 16px !important; }
+}

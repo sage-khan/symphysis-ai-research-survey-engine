@@ -15,8 +15,9 @@ export default function App() {
   const [selectedSurvey, setSelectedSurvey] = useState(null);
 
   return (
-    <div style={{ display: "flex", minHeight: "100vh" }}>
+    <div className="app-shell" style={{ display: "flex", minHeight: "100vh" }}>
       <aside
+        className="app-side"
         style={{
           width: 220,
           flexShrink: 0,
@@ -63,12 +64,12 @@ export default function App() {
           })}
         </nav>
 
-        <div style={{ position: "absolute", bottom: 24, left: 20, right: 20 }}>
+        <div className="app-version" style={{ position: "absolute", bottom: 24, left: 20, right: 20 }}>
           <div className="mono-dim" style={{ letterSpacing: "0.04em" }}>v0.1.0 · control panel</div>
         </div>
       </aside>
 
-      <main style={{ flex: 1, padding: "32px 40px", maxWidth: 1400 }}>
+      <main className="app-main" style={{ flex: 1, minWidth: 0, padding: "32px 40px", maxWidth: 1400 }}>
         {page === "settings" ? (
           <SettingsPage />
         ) : page === "library" ? (

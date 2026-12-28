@@ -298,11 +298,18 @@ export default function SurveysPage({ onOpenSurvey }) {
   const [surveys, setSurveys] = useState([]);
   const [showNew, setShowNew] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(null);
 
   async function refresh() {
     setLoading(true);
-    setSurveys(await api.listSurveys());
-    setLoading(false);
+    try {
+      setSurveys(await api.listSurveys());
+      setLoadError(null);
+    } catch (err) {
+      setLoadError(err.message);
+    } finally {
+      setLoading(false);
+    }
   }
 
   useEffect(() => {
@@ -321,7 +328,7 @@ export default function SurveysPage({ onOpenSurvey }) {
         <div>
           <h1>Surveys</h1>
           <div className="mono-dim" style={{ marginTop: 6 }}>
-            {surveys.length} survey{surveys.length === 1 ? "" : "s"}
+            {loading || loadError ? "\u00a0" : `${surveys.length} survey${surveys.length === 1 ? "" : "s"}`}
           </div>
         </div>
         <button className="btn btn-primary" onClick={() => setShowNew((v) => !v)}>
@@ -341,6 +348,8 @@ export default function SurveysPage({ onOpenSurvey }) {
 
       {loading ? (
         <div className="mono-dim">Loading...</div>
+      ) : loadError ? (
+        <div className="panel" style={{ padding: 24, color: "var(--red)" }} role="alert">{loadError}</div>
       ) : surveys.length === 0 ? (
         <div className="panel" style={{ padding: 40, textAlign: "center" }}>
           <div className="mono-dim">No surveys yet. Create one to get started.</div>

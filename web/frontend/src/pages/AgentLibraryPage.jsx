@@ -14,11 +14,18 @@ export default function AgentLibraryPage() {
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(null);
 
   async function refresh() {
     setLoading(true);
-    setAgents(await api.listLibraryAgents());
-    setLoading(false);
+    try {
+      setAgents(await api.listLibraryAgents());
+      setLoadError(null);
+    } catch (err) {
+      setLoadError(err.message);
+    } finally {
+      setLoading(false);
+    }
   }
 
   useEffect(() => {
@@ -64,10 +71,11 @@ export default function AgentLibraryPage() {
       ) : (
         <>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 28 }}>
+        {loadError ? <div style={{ color: "var(--red)" }} role="alert">{loadError}</div> : (
         <div className="mono-dim">
           {agents.length} reusable agent{agents.length === 1 ? "" : "s"}: assign any of these to a survey from
           that survey's Agents tab, or create new ones here
-        </div>
+        </div>)}
         <button
           className="btn btn-primary"
           onClick={() => {
@@ -139,7 +147,7 @@ export default function AgentLibraryPage() {
                 </td>
               </tr>
             ))}
-            {!loading && agents.length === 0 && (
+            {!loading && !loadError && agents.length === 0 && (
               <tr>
                 <td colSpan={8} className="mono-dim">
                   No library agents yet. Create one, or add one from an existing survey's Agents tab
