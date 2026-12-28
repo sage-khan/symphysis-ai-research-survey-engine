@@ -34,17 +34,20 @@ import json
 import shutil
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any, Callable, Dict, List
 
 from .. import qa_checks
 from ..agent_card import AgentCard
 from ..guardrails import GuardedRun
 from ..providers.base import ProviderResponse
+from ..questionnaire_report import render_filled
 
 
 class SurveyStorage:
     def __init__(self, survey_root: Path) -> None:
         self.root = survey_root
+        # Called with (agent_id, what it is doing, detail); the web UI's live view.
+        self.on_progress: Callable[[str, str, str], None] = lambda *_: None
         self.agents_dir = self.root / "agents"
         self.report_dir = self.root / "report"
         self.report_dir.mkdir(parents=True, exist_ok=True)
@@ -72,6 +75,9 @@ class SurveyStorage:
             ),
             encoding="utf-8",
         )
+
+    def notify(self, agent_id: str, activity: str, detail: str = "") -> None:
+        self.on_progress(agent_id, activity, detail)
 
     def append_conversation(self, agent_id: str, entry: Dict[str, Any]) -> None:
         d = self.agent_dir(agent_id)
@@ -145,6 +151,7 @@ class SurveyStorage:
         card: AgentCard | None = None,
         instrument_params: Dict[str, Any] | None = None,
         context_chunks: List[str] | None = None,
+        usage: Dict[str, Any] | None = None,
     ) -> None:
         d = self.agent_dir(agent_id)
         available_tags = qa_checks.extract_source_tags(context_chunks or [])
@@ -162,8 +169,8 @@ class SurveyStorage:
         total_attempts = len(run.accepted) + len(run.rejected)
         thoughts_lines = [
             f"# Reasoning trace: {agent_id}\n",
-            "**What a \"Sample\" is:** this agent was asked the exact same Best-Worst "
-            f"comparison task independently {total_attempts} time(s) in total (not a sequence "
+            "**What a \"Sample\" is:** this agent was asked the exact same "
+            f"task independently {total_attempts} time(s) in total (not a sequence "
             "of different questions). Repeated, independent sampling is a guardrail against "
             "treating any single completion as ground truth. "
             f"{len(run.accepted)} of those attempt(s) passed schema validation and are shown "
@@ -172,10 +179,14 @@ class SurveyStorage:
             "Log tab for every rejected attempt and why.\n",
         ]
         sources_checks: List[Dict[str, Any]] = []
+        is_questionnaire = "questionnaire" in (instrument_params or {})
         for i, result in enumerate(run.accepted):
             sample_path_json = d / "samples" / f"sample_{i:02d}.json"
             sample_path_md = d / "samples" / f"sample_{i:02d}.md"
             sample_path_json.write_text(json.dumps(result.payload, indent=2), encoding="utf-8")
+            if is_questionnaire:
+                self._write_questionnaire_sample(sample_path_md, i, run, thoughts_lines)
+                continue
             reasoning = result.payload.get("reasoning", "(no reasoning field returned)")
             thinking = _extract_thinking(run.accepted_raw[i]) if i < len(run.accepted_raw) else None
             sources_check = qa_checks.verify_sources_used(result.payload.get("sources_used"), available_tags)
@@ -216,6 +227,8 @@ class SurveyStorage:
             "accepted_count": len(run.accepted),
             "rejected_count": len(run.rejected),
             "flagged_low_agreement": run.flagged_low_agreement,
+            "agreement": run.agreement,
+            "usage": usage,
             "accepted_payloads": [r.payload for r in run.accepted],
             "sources_checks": sources_checks,
             "sample_outcomes": run.sample_outcomes,
@@ -227,8 +240,19 @@ class SurveyStorage:
 
         if card is not None and instrument_params is not None:
             (d / "filled_survey.md").write_text(
-                _render_filled_survey(card, instrument_params, run), encoding="utf-8"
+                render_filled(card, instrument_params["questionnaire"], [r.payload for r in run.accepted]) if is_questionnaire
+                else _render_filled_survey(card, instrument_params, run), encoding="utf-8"
             )
+
+    @staticmethod
+    def _write_questionnaire_sample(path: Path, i: int, run: GuardedRun, thoughts: List[str]) -> None:
+        reasons = "\n".join(f"- **{qid}:** {a.get('reason', '')}" for qid, a in run.accepted[i].payload["answers"].items())
+        thinking = _extract_thinking(run.accepted_raw[i])
+        text = f"## Repeat {i + 1} of {len(run.accepted)}\n\n{reasons}\n"
+        if thinking:
+            text += f"\n<details><summary>Model's own thinking</summary>\n\n{thinking}\n\n</details>\n"
+        path.write_text(text, encoding="utf-8")
+        thoughts.append(text)
 
     def write_report(self, markdown: str) -> Path:
         path = self.report_dir / "report.md"
@@ -319,7 +343,7 @@ def _extract_thinking(response: ProviderResponse) -> str | None:
     just the 1-3 sentence summary it was asked to submit alongside its
     answer. Returns None for providers/responses that don't have this field
     (nothing is invented)."""
-    thinking = (response.raw or {}).get("message", {}).get("thinking")
+    thinking = response.thinking or (response.raw or {}).get("message", {}).get("thinking")
     return thinking.strip() if isinstance(thinking, str) and thinking.strip() else None
 
 

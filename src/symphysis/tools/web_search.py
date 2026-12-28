@@ -37,6 +37,7 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass
+from urllib.parse import urlsplit
 from typing import Any, Dict, List
 
 import requests
@@ -139,8 +140,15 @@ def _extract_markdown(url: str) -> str | None:
     return markdown or None
 
 
-def search(query: str, top_k: int = 5) -> List[SearchResult]:
-    candidates = _discover(query, top_k)
+def _host_allowed(url: str, allowed_hosts: List[str]) -> bool:
+    host = (urlsplit(url).hostname or "").lower()
+    return not allowed_hosts or any(host == h.lower() or host.endswith("." + h.lower()) for h in allowed_hosts)
+
+
+def search(query: str, top_k: int = 5, allowed_hosts: List[str] | None = None) -> List[SearchResult]:
+    """`allowed_hosts` is an agent card's permissions.network: when it names
+    sites, pages from any other site are neither opened nor returned."""
+    candidates = [c for c in _discover(query, top_k if not allowed_hosts else 50) if _host_allowed(c["url"], allowed_hosts or [])][:top_k]
     results: List[SearchResult] = []
     for c in candidates:
         extracted = _extract_markdown(c["url"])
@@ -149,5 +157,5 @@ def search(query: str, top_k: int = 5) -> List[SearchResult]:
     return results
 
 
-def search_as_dicts(query: str, top_k: int = 5) -> List[Dict[str, Any]]:
-    return [{"title": r.title, "url": r.url, "content": r.content} for r in search(query, top_k)]
+def search_as_dicts(query: str, top_k: int = 5, allowed_hosts: List[str] | None = None) -> List[Dict[str, Any]]:
+    return [{"title": r.title, "url": r.url, "content": r.content} for r in search(query, top_k, allowed_hosts)]

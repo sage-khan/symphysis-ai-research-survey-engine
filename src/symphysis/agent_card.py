@@ -19,9 +19,11 @@ from typing import Any, Dict, List, Optional
 
 from . import __version__ as RUNTIME_VERSION
 from . import app_config
+from .identity import keystore
 from .identity.did import AgentIdentity
 
 SCHEMA_VERSION = "1.0"
+RUNTIME_BACKENDS = ("direct_completion", "expert", "openmanus")
 
 
 class AgentCardError(Exception):
@@ -97,12 +99,24 @@ class GuardrailsSpec:
 
 
 @dataclass
+class HarnessSpec:
+    """How the `expert` runtime (runtime/expert.py) works for this agent."""
+
+    review: bool = True          # a separate reader checks the answers before they count
+    section_size: int = 8        # most questions put to the model at once
+    max_tool_calls: int = 6      # searches the model may start per section
+    max_seconds: Optional[float] = 3600   # for the whole agent, all repeats
+    max_total_tokens: Optional[int] = None
+
+
+@dataclass
 class DidSpec:
     method: str            # "did:key"
     id: str
     public_key_multibase: str
     deterministic: bool
     seed_derivation: Optional[str] = None  # human-readable description of how the seed was formed, if deterministic
+    rotation: Optional[Dict[str, Any]] = None  # credential in which the previous key names this one, after a key change
 
 
 @dataclass
@@ -138,7 +152,8 @@ class AgentCard:
     # Which runtime/ backend (see docs/architecture/governance-layer-and-runtime-backends-plan.md
     # §4/Phase 2) drives this agent's completion: "direct_completion" (the
     # default, a single provider call, today's actual behavior for every
-    # existing card) or "openmanus" (opt-in: routes through OpenManusBackend's
+    # existing card), "expert" (evidence search, checks, correction and
+    # review in this process, see runtime/expert.py) or "openmanus" (opt-in: routes through OpenManusBackend's
     # multi-turn ReAct loop instead). Any other value is rejected by
     # Agent.run() with a clear error rather than silently falling back.
     runtime_backend: str = "direct_completion"
@@ -154,6 +169,8 @@ class AgentCard:
     # True for every older card; a Delphi round can switch it off for agents
     # that already passed it in round 1.
     qa_precheck: bool = True
+    harness: HarnessSpec = field(default_factory=HarnessSpec)
+    signatures: List[Dict[str, str]] = field(default_factory=list)  # see identity/card_signature.py
 
     def to_dict(self) -> Dict[str, Any]:
         return {
@@ -177,11 +194,18 @@ class AgentCard:
             "sampling": vars(self.sampling),
             "permissions": vars(self.permissions),
             "guardrails": vars(self.guardrails),
+            "harness": vars(self.harness),
             "did": vars(self.did),
             "environment": vars(self.environment),
+            **({"signatures": self.signatures} if self.signatures else {}),
         }
 
     def write(self, path: Path) -> None:
+        """Signs the card when this machine holds its key. Without the key a
+        card is written unsigned, never with a signature that no longer fits."""
+        from .identity.card_signature import sign_card
+
+        self.signatures = sign_card(self.to_dict(), signer_for(self))
         path.write_text(json.dumps(self.to_dict(), indent=2, sort_keys=False), encoding="utf-8")
 
 
@@ -203,22 +227,29 @@ def new_card(
     role_pack: Optional[str] = None,
     rulefile: str = "",
     system_prompt_override: Optional[str] = None,
-    deterministic_did: bool = True,
-    did_seed: str = "agentic-survey-tool-default-seed-v1",
+    did_seed: Optional[str] = None,
+    deterministic_did: Optional[bool] = None,  # follows did_seed unless set to False
     runtime_backend: str = "direct_completion",
     escalation_exempt: bool = False,
+    qa_precheck: bool = True,
+    harness: Optional[HarnessSpec] = None,
 ) -> AgentCard:
-    """Build a fresh AgentCard, generating its DID now. Callers that want a
-    reproducible DID across machines must pass the same did_seed and
-    agent_id; the seed is recorded (as a derivation description, not the raw
-    seed itself) in the card so a reader can see exactly how the DID was
-    derived, not just what it is."""
+    """Build a fresh AgentCard, generating its DID now.
 
-    identity = (
-        AgentIdentity.generate_deterministic(agent_id, did_seed)
-        if deterministic_did
-        else AgentIdentity.generate_random(agent_id)
-    )
+    By default the key is random and kept in this machine's key store, so
+    only its holder can sign as this agent. Passing a did_seed gives the
+    same DID on every machine instead; the seed is written into the card, so
+    such an identity is reproducible but proves nothing about who signed."""
+
+    if deterministic_did and did_seed is None:
+        raise AgentCardError("A reproducible DID needs a did_seed.")
+    if deterministic_did is False:
+        did_seed = None
+    if did_seed is None:
+        identity = AgentIdentity.generate_random(agent_id)
+        keystore.save(identity)
+    else:
+        identity = AgentIdentity.generate_deterministic(agent_id, did_seed)
 
     return AgentCard(
         schema_version=SCHEMA_VERSION,
@@ -240,12 +271,14 @@ def new_card(
         system_prompt_override=system_prompt_override,
         runtime_backend=runtime_backend,
         escalation_exempt=escalation_exempt,
+        qa_precheck=qa_precheck,
+        harness=harness or HarnessSpec(),
         did=DidSpec(
             method="did:key",
             id=identity.did,
             public_key_multibase=identity.public_key_multibase,
             deterministic=identity.deterministic,
-            seed_derivation=(f"sha256('{did_seed}:{agent_id}')" if deterministic_did else None),
+            seed_derivation=(f"sha256('{did_seed}:{agent_id}')" if did_seed is not None else None),
         ),
         environment=EnvironmentSpec(),
     )
@@ -282,6 +315,8 @@ def load_card(path: Path) -> AgentCard:
         runtime_backend=data.get("runtime_backend", "direct_completion"),
         escalation_exempt=data.get("escalation_exempt", False),
         qa_precheck=data.get("qa_precheck", True),
+        harness=HarnessSpec(**data.get("harness", {})),
+        signatures=data.get("signatures", []),
         model=ModelSpec(**data["model"]),
         rag=RagSpec(**data.get("rag", {})),
         sampling=SamplingSpec(**data.get("sampling", {})),
@@ -292,6 +327,34 @@ def load_card(path: Path) -> AgentCard:
     )
 
 
+def signer_for(card: AgentCard) -> Optional[AgentIdentity]:
+    """The identity that can sign for this card here: its key from the key
+    store, or the one its published seed gives. None if neither fits."""
+    stored = keystore.load(card.did.id, card.agent_id)
+    if stored:
+        return stored
+    derivation = card.did.seed_derivation or ""
+    prefix, suffix = "sha256('", f":{card.agent_id}')"
+    if card.did.deterministic and derivation.startswith(prefix) and derivation.endswith(suffix):
+        identity = AgentIdentity.generate_deterministic(card.agent_id, derivation[len(prefix):-len(suffix)])
+        if identity.did == card.did.id:
+            return identity
+    return None
+
+
+def rotate_key(card: AgentCard) -> AgentCard:
+    """Give the card a new random key. The old key signs a statement naming
+    the new DID, so results made before and after can be tied together."""
+    old = signer_for(card)
+    if old is None:
+        raise AgentCardError(f"The key of {card.agent_id} is not on this machine, so it cannot name a successor.")
+    new = AgentIdentity.generate_random(card.agent_id)
+    keystore.save(new)
+    card.did = DidSpec(method="did:key", id=new.did, public_key_multibase=new.public_key_multibase, deterministic=False,
+                       rotation=old.issue_credential("KeyRotation", {"previousDid": old.did, "newDid": new.did}))
+    return card
+
+
 def rehydrate_identity(card: AgentCard, did_seed: Optional[str] = None) -> AgentIdentity:
     """Reconstruct the signing identity from a loaded card. For a
     deterministic card this requires the same seed used to create it (the
@@ -299,8 +362,8 @@ def rehydrate_identity(card: AgentCard, did_seed: Optional[str] = None) -> Agent
     itself, since that would defeat the point of a keyed derivation)."""
     if not card.did.deterministic:
         raise AgentCardError(
-            f"Card {card.agent_id} has a randomly generated DID; its private key was never persisted "
-            "and cannot be rehydrated from the card. Only its public DID/credentials remain verifiable."
+            f"Card {card.agent_id} has a randomly generated DID; its private key is not in the card "
+            "and cannot be rehydrated from it. It lives in the key store of the machine that made it."
         )
     if not did_seed:
         raise AgentCardError(

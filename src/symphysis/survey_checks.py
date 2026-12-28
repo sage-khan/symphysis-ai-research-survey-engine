@@ -14,14 +14,17 @@ authoring mistake.
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from typing import Any, Dict, List
 
-from .agent_card import load_card
+from .agent_card import RUNTIME_BACKENDS, load_card
 from .config import ConfigError, load_survey_config
+from .identity.card_signature import card_status
+from .questionnaire import QuestionnaireError, normalise
 from .role_packs import get_role_pack_text
 
-KNOWN_INSTRUMENTS = {"bwm", "bwm_delphi", "choice_grid", "ahp", "hierarchical_bwm"}
+KNOWN_INSTRUMENTS = {"bwm", "bwm_delphi", "choice_grid", "ahp", "hierarchical_bwm", "questionnaire"}
 
 
 def _check_hierarchical_levels(levels: List[Dict[str, Any]]) -> List[str]:
@@ -84,6 +87,11 @@ def fix_survey(survey_dir: Path) -> List[str]:
     if survey.instrument == "hierarchical_bwm":
         levels = survey.instrument_params.get("levels", [])
         problems.extend(_check_hierarchical_levels(levels))
+    elif survey.instrument == "questionnaire":
+        try:
+            normalise(survey.instrument_params.get("questionnaire") or {})
+        except QuestionnaireError as exc:
+            problems.extend(f"survey.yaml: {p}" for p in exc.problems)
     elif not survey.instrument_params.get("dimensions"):
         problems.append(f"survey.yaml: instrument_params.dimensions is empty for instrument '{survey.instrument}'")
 
@@ -93,6 +101,12 @@ def fix_survey(survey_dir: Path) -> List[str]:
         except Exception as exc:  # noqa: BLE001 - report every load failure, never crash the whole check
             problems.append(f"{card_path.name}: failed to load agent card: {exc}")
             continue
+
+        if card_status(json.loads(card_path.read_text(encoding="utf-8"))) == "changed":
+            problems.append(f"{card_path.name}: changed after it was signed, so it will be skipped. Check it, then run: symphysis sign {card_path}")
+
+        if card.runtime_backend not in RUNTIME_BACKENDS:
+            problems.append(f"{card_path.name}: unknown runtime_backend '{card.runtime_backend}'. Known: {', '.join(RUNTIME_BACKENDS)}")
 
         if card.instrument != survey.instrument:
             problems.append(

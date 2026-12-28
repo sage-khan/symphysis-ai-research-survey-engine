@@ -7,10 +7,11 @@ by those two things covers both rather than duplicating the request logic.
 
 from __future__ import annotations
 
+import json
 import os
 from typing import Any, Dict, List
 
-from .base import ProviderError, ProviderResponse
+from .base import ProviderError, ProviderResponse, ToolCall, ToolsUnsupported
 
 try:
     import openai
@@ -26,7 +27,9 @@ class OpenAICompatibleProvider:
         key = api_key or os.environ.get(api_key_env)
         if not key:
             raise ProviderError(f"{api_key_env} is not set")
-        self.client = openai.OpenAI(api_key=key, base_url=base_url)
+        # The SDK itself retries 408, 409, 429, 5xx and connection faults with backoff.
+        self.client = openai.OpenAI(api_key=key, base_url=base_url, max_retries=3)
+        self._no_schema: set[str] = set()  # models that refused a schema once
 
     def complete(
         self,
@@ -37,6 +40,8 @@ class OpenAICompatibleProvider:
         max_tokens: int,
         top_p: float = 1.0,
         seed: int | None = None,
+        tools: List[Dict[str, Any]] | None = None,
+        schema: Dict[str, Any] | None = None,
         **extra: Any,
     ) -> ProviderResponse:
         request_kwargs: Dict[str, Any] = dict(
@@ -54,18 +59,58 @@ class OpenAICompatibleProvider:
             # body and 400s on an explicit null ("Unknown name \"seed\":
             # Cannot find field"), confirmed live 2026-09-03.
             request_kwargs["seed"] = seed
+        if tools:
+            request_kwargs["tools"] = [{"type": "function", "function": t} for t in tools]
+        if schema and model not in self._no_schema:
+            request_kwargs["response_format"] = {"type": "json_schema", "json_schema": {"name": "answer", "schema": schema}}
         try:
-            resp = self.client.chat.completions.create(**request_kwargs)
+            resp = self._create(request_kwargs)
         except Exception as exc:
+            if tools and getattr(exc, "status_code", None) in (400, 404) and "tool" in str(exc).lower():
+                raise ToolsUnsupported(f"{model} cannot call tools: {exc}") from exc
             raise ProviderError(f"{self.__class__.__name__} request failed: {exc}") from exc
 
+        if not resp.choices:  # OpenRouter reports an upstream failure as a 200 with an "error" field
+            raise ProviderError(f"{self.__class__.__name__} returned no answer: {getattr(resp, 'error', None)}")
         choice = resp.choices[0]
+        raw = resp.model_dump() if hasattr(resp, "model_dump") else {}
+        message = raw["choices"][0]["message"] if raw.get("choices") else {"role": "assistant", "content": choice.message.content}
+        usage = raw.get("usage") or {}
         return ProviderResponse(
             text=choice.message.content or "",
-            raw=resp.model_dump() if hasattr(resp, "model_dump") else {},
+            raw=raw,
             model=model,
             finish_reason=choice.finish_reason or "",
+            usage={"prompt_tokens": usage.get("prompt_tokens"), "output_tokens": usage.get("completion_tokens"),
+                   "cost_usd": usage.get("cost")},
+            thinking=message.get("reasoning") or message.get("reasoning_content") or "",
+            tool_calls=[ToolCall(c["id"], c["function"]["name"], _arguments(c["function"].get("arguments")))
+                        for c in message.get("tool_calls") or []],
+            message={k: v for k, v in message.items() if v is not None},
         )
+
+    def _create(self, request: Dict[str, Any]) -> Any:
+        try:
+            return self.client.chat.completions.create(**request)
+        except Exception as exc:
+            if "response_format" not in request or getattr(exc, "status_code", None) not in (400, 404, 422):
+                raise
+            # The model or its host has no schema mode. The answer is validated anyway.
+            resp = self.client.chat.completions.create(**{k: v for k, v in request.items() if k != "response_format"})
+            self._no_schema.add(request["model"])
+            return resp
+
+
+def _arguments(raw: Any) -> Dict[str, Any]:
+    """Tool arguments arrive as a JSON string the model wrote; one that does
+    not parse is passed on so the tool can answer with a usable error."""
+    if isinstance(raw, dict):
+        return raw
+    try:
+        value = json.loads(raw or "{}")
+    except json.JSONDecodeError:
+        return {"_unreadable_arguments": raw}
+    return value if isinstance(value, dict) else {"_unreadable_arguments": raw}
 
 
 def _configured_base_url(provider: str, fallback: str | None) -> str | None:

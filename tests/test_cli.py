@@ -152,6 +152,7 @@ def test_fix_survey_exits_nonzero_on_a_dangling_rag_path(tmp_path):
     card["rag"]["enabled"] = True
     card["rag"]["corpus_path"] = str(tmp_path / "no-such-corpus")
     card_path.write_text(json.dumps(card), encoding="utf-8")
+    assert runner.invoke(app, ["sign", str(card_path)]).exit_code == 0
 
     result = runner.invoke(app, ["fix-survey", str(survey_dir)])
     assert result.exit_code == 1
@@ -170,6 +171,7 @@ def test_run_then_report_round_trip(tmp_path):
     card = json.loads(card_path.read_text(encoding="utf-8"))
     card["sampling"]["repeats"] = 1
     card_path.write_text(json.dumps(card), encoding="utf-8")
+    assert runner.invoke(app, ["sign", str(card_path)]).exit_code == 0
     _seed_manual_response(survey_dir, "a1")
 
     run_result = runner.invoke(app, ["run", str(survey_dir)])
@@ -206,6 +208,7 @@ def test_run_checks_provider_availability_first_and_prints_it(tmp_path):
     card = json.loads(card_path.read_text(encoding="utf-8"))
     card["sampling"]["repeats"] = 1
     card_path.write_text(json.dumps(card), encoding="utf-8")
+    assert runner.invoke(app, ["sign", str(card_path)]).exit_code == 0
     _seed_manual_response(survey_dir, "a1")
 
     result = runner.invoke(app, ["run", str(survey_dir)])

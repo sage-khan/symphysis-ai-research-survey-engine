@@ -13,6 +13,7 @@ who spawned whom and under what capabilities, across an entire run, per
 from __future__ import annotations
 
 import json
+import threading
 from datetime import datetime, timezone
 from typing import TYPE_CHECKING, Any, Dict, List, Optional
 
@@ -20,6 +21,7 @@ if TYPE_CHECKING:
     from ..audit.logger import SurveyStorage
 
 LINEAGE_FILENAME = "lineage.json"
+_LOCK = threading.Lock()
 
 
 def _path(storage: "SurveyStorage"):
@@ -34,6 +36,11 @@ def _read(storage: "SurveyStorage") -> List[Dict[str, Any]]:
 
 
 def append(storage: "SurveyStorage", *, child_did: str, child_agent_id: str, parent_did: Optional[str]) -> None:
+    with _LOCK:  # agents of one survey start in parallel
+        _append(storage, child_did, child_agent_id, parent_did)
+
+
+def _append(storage: "SurveyStorage", child_did: str, child_agent_id: str, parent_did: Optional[str]) -> None:
     edges = _read(storage)
     edges.append(
         {

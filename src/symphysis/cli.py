@@ -1,6 +1,8 @@
 """The `symphysis` command-line entry point.
 
-    symphysis run <survey-dir>
+    symphysis import questions.docx
+    symphysis run <survey-dir> [--resume]
+    symphysis verify <survey-dir>
     symphysis new <survey-id> --dimensions Q,PT,V,IC,L,C
     symphysis add-agent <survey-dir> --from-library <agent-id>
     symphysis add-agent <survey-dir> --agent-id ... --role ... --provider ollama --model qwen2.5:14b
@@ -23,8 +25,11 @@ from typing import Annotated, List, Optional
 import typer
 import yaml
 
-from .agent_card import AgentCardError, GuardrailsSpec, ModelSpec, PermissionsSpec, RagSpec, SamplingSpec, load_card, new_card
+from .agent_card import RUNTIME_BACKENDS, AgentCardError, GuardrailsSpec, ModelSpec, PermissionsSpec, RagSpec, SamplingSpec, load_card, new_card, rotate_key, signer_for
 from .config import ConfigError, SurveyConfig, load_survey_config
+from .identity.attestation import verify_survey
+from .intake import IntakeError, read_survey
+from .questionnaire import QuestionnaireError, normalise
 from .orchestrator import regenerate_report, run_survey
 from .preflight import check_survey_providers
 from .survey_checks import fix_survey
@@ -36,7 +41,7 @@ app = typer.Typer(
     add_completion=True,
 )
 
-KNOWN_INSTRUMENTS = ["bwm", "bwm_delphi", "choice_grid", "ahp", "hierarchical_bwm"]
+KNOWN_INSTRUMENTS = ["bwm", "bwm_delphi", "choice_grid", "ahp", "hierarchical_bwm", "questionnaire"]
 
 
 def _err(message: str) -> None:
@@ -44,7 +49,7 @@ def _err(message: str) -> None:
 
 
 def _bundled_prompt_template_text() -> str:
-    return resources.files("symphysis").joinpath("_bundled_prompts", "expert_panel_system.txt").read_text(
+    return resources.files("symphysis").joinpath("_bundled_prompts", "survey_expert_system.txt").read_text(
         encoding="utf-8"
     )
 
@@ -83,6 +88,9 @@ def run(
             "individually skipped, as always; this only skips the upfront abort).",
         ),
     ] = False,
+    resume: Annotated[
+        bool, typer.Option("--resume", help="Keep agents that already finished with the same card, questions and knowledge.")
+    ] = False,
 ) -> None:
     """Run every agent in a survey project folder and produce the report."""
     survey_dir = survey_dir.resolve()
@@ -102,7 +110,7 @@ def run(
         raise typer.Exit(code=1)
 
     try:
-        result = run_survey(survey)
+        result = run_survey(survey, resume=resume, on_progress=lambda agent, doing, detail: typer.echo(f"  {agent}: {doing} {detail}".rstrip()))
     except RuntimeError as exc:
         _err(str(exc))
         raise typer.Exit(code=1)
@@ -140,6 +148,9 @@ def new(
         _err(f"{survey_yaml_path} already exists. Pass --force to overwrite.")
         raise typer.Exit(code=1)
 
+    if instrument == "questionnaire":
+        _err("Write the questions in a file and use: symphysis import <file>")
+        raise typer.Exit(code=1)
     if instrument == "hierarchical_bwm":
         instrument_params = {
             "composite_formula": "<describe how your levels combine, e.g. 'Score = A x B'>",
@@ -200,6 +211,11 @@ def add_agent(
     model: Annotated[str, typer.Option(help="Model name, e.g. qwen2.5:14b.")] = "qwen2.5:14b",
     role_pack: Annotated[Optional[str], typer.Option(help="Id of a standard role knowledge pack, if any.")] = None,
     display_name: Annotated[Optional[str], typer.Option(help="Human-facing display name.")] = None,
+    runtime: Annotated[
+        str, typer.Option(help="expert (searches, checks and reviews its answers) or direct_completion (one call).")
+    ] = "expert",
+    web_search: Annotated[bool, typer.Option("--web-search", help="Let the agent search the web.")] = False,
+    max_cost_usd: Annotated[Optional[float], typer.Option(help="Stop this agent before it spends more than this.")] = None,
 ) -> None:
     """Add an agent to a survey, either copied from the Agent Library
     (--from-library) or created fresh from the given flags."""
@@ -251,26 +267,28 @@ def add_agent(
         template_path.write_text(_bundled_prompt_template_text(), encoding="utf-8")
 
     instrument = "bwm"
-    if any(agents_dir.glob("*.json")):
-        try:
-            instrument = load_survey_config(survey_dir).instrument
-        except ConfigError:
-            pass
+    instrument = yaml.safe_load(survey_yaml_path.read_text(encoding="utf-8")).get("instrument", instrument)
+    if runtime not in RUNTIME_BACKENDS:
+        _err(f"Unknown runtime '{runtime}'. Known: {', '.join(RUNTIME_BACKENDS)}")
+        raise typer.Exit(code=1)
 
     card = new_card(
         agent_id=agent_id,
         role=role,
         role_description=role_description or f"An expert in the role of {role}.",
         system_prompt_template=str(template_path),
-        model=ModelSpec(provider=provider, name=model),
+        # Answers with reasons need more room than one rating table.
+        model=ModelSpec(provider=provider, name=model, **({"max_tokens": 4096} if runtime == "expert" else {})),
         instrument=instrument,
         rag=RagSpec(enabled=False),
         sampling=SamplingSpec(),
-        permissions=PermissionsSpec(),
+        permissions=PermissionsSpec(max_cost_usd=max_cost_usd),
         guardrails=GuardrailsSpec(),
         role_pack=role_pack,
         display_name=display_name,
-        did_seed=f"symphysis-cli-{survey_dir.name}",
+        tools=["web_search"] if web_search else [],
+        runtime_backend=runtime,
+        qa_precheck=runtime != "expert",
     )
     card.write(dest_path)
     typer.echo(f"Added '{agent_id}' ({role}, {provider}/{model}) to {agents_dir}")
@@ -307,6 +325,89 @@ def fix_survey_cmd(
     for p in problems:
         _err(f"  - {p}")
     raise typer.Exit(code=1)
+
+
+@app.command("import")
+def import_survey(
+    file: Annotated[Path, typer.Argument(help="A .pdf, .docx, .md, .txt or LimeSurvey .lss file with the questions.")],
+    output: Annotated[Optional[Path], typer.Option(help="Folder to create. Defaults to ./<file name>.")] = None,
+) -> None:
+    """Turn a survey document into a survey folder. Nothing is guessed
+    silently: what could not be read is listed, and the questions are in
+    survey.yaml for you to check."""
+    try:
+        found = read_survey(file.name, file.read_bytes())
+        questionnaire = normalise(found["questionnaire"])
+    except (IntakeError, OSError) as exc:
+        _err(str(exc))
+        raise typer.Exit(code=1)
+    except QuestionnaireError as exc:
+        _err("The questions were read, but cannot be used yet:")
+        for p in exc.problems + found["warnings"]:
+            _err(f"  - {p}")
+        raise typer.Exit(code=1)
+    survey_dir = (output or Path(file.stem)).resolve()
+    if (survey_dir / "survey.yaml").exists():
+        _err(f"{survey_dir} already holds a survey.")
+        raise typer.Exit(code=1)
+    (survey_dir / "agents").mkdir(parents=True, exist_ok=True)
+    (survey_dir / "survey.yaml").write_text(yaml.safe_dump({
+        "id": survey_dir.name, "title": found["title"] or file.stem, "instrument": "questionnaire",
+        "instrument_params": {"questionnaire": questionnaire}}, sort_keys=False, allow_unicode=True), encoding="utf-8")
+    for q in questionnaire["questions"]:
+        typer.echo(f"  {q['id']} ({q['type']}): {q['text']}")
+    for w in found["warnings"]:
+        typer.secho(f"  Check: {w}", fg=typer.colors.YELLOW)
+    typer.echo(f"Created {survey_dir}. Next: symphysis add-agent {survey_dir} --agent-id ... --role ... --model ...")
+
+
+@app.command()
+def verify(survey_dir: Annotated[Path, typer.Argument(help="Path to the survey project folder.")]) -> None:
+    """Check who signed each card and each set of answers, and whether
+    anything was changed since. Exits non-zero if something was."""
+    rows = verify_survey(survey_dir.resolve())
+    if not rows:
+        _err(f"No agents found in {survey_dir}")
+        raise typer.Exit(code=1)
+    for r in rows:
+        typer.secho(f"  {r['agent_id']}: card {r['card']}, answers {r['answers']}, key {r['key']}", fg=typer.colors.RED if r["problems"] else None)
+        for p in r["problems"]:
+            _err(f"      {p}")
+    if any(r["problems"] for r in rows):
+        raise typer.Exit(code=1)
+
+
+@app.command()
+def sign(card_path: Annotated[Path, typer.Argument(help="An agent card you edited by hand.")]) -> None:
+    """Sign a card again after editing it. Needs the agent's key on this machine."""
+    card = _load_card_or_exit(card_path)
+    if signer_for(card) is None:
+        _err(f"The key of {card.agent_id} is not on this machine.")
+        raise typer.Exit(code=1)
+    card.write(card_path)
+    typer.echo(f"Signed {card.agent_id} as {card.did.id}")
+
+
+@app.command("rotate-key")
+def rotate_key_cmd(card_path: Annotated[Path, typer.Argument(help="The agent card that gets a new key.")]) -> None:
+    """Replace an agent's key, and with it its DID. The old key signs the new
+    DID. Use it when a key leaked, or to leave a published seed behind."""
+    card = _load_card_or_exit(card_path)
+    try:
+        rotate_key(card)
+    except AgentCardError as exc:
+        _err(str(exc))
+        raise typer.Exit(code=1)
+    card.write(card_path)
+    typer.echo(f"{card.agent_id} is now {card.did.id}")
+
+
+def _load_card_or_exit(path: Path):
+    try:
+        return load_card(path)
+    except (AgentCardError, ValueError, TypeError) as exc:
+        _err(f"{path} is not a readable agent card: {exc}")
+        raise typer.Exit(code=1)
 
 
 @app.command()

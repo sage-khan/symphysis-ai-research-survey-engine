@@ -76,7 +76,7 @@ def test_agent_picks_up_shared_knowledge_repo_with_no_per_agent_flag(tmp_path):
 
 def test_web_search_not_called_without_tool_grant(tmp_path, monkeypatch):
     calls = []
-    monkeypatch.setattr(agent_module, "search_as_dicts", lambda q, top_k=5: calls.append(q) or [])
+    monkeypatch.setattr(agent_module, "search_as_dicts", lambda q, top_k=5, **_: calls.append(q) or [])
     agent = _make_agent(tmp_path, tools=[])
     chunks = agent._context_chunks("some query")
     assert calls == []
@@ -87,7 +87,7 @@ def test_web_search_called_when_tool_granted(tmp_path, monkeypatch):
     monkeypatch.setattr(
         agent_module,
         "search_as_dicts",
-        lambda q, top_k=5: [{"title": "IEC 61400", "url": "https://example.com", "content": "wind turbine standard"}],
+        lambda q, top_k=5, **_: [{"title": "IEC 61400", "url": "https://example.com", "content": "wind turbine standard"}],
     )
     agent = _make_agent(tmp_path, tools=["web_search"])
     chunks = agent._context_chunks("wind turbine standards")
@@ -95,7 +95,7 @@ def test_web_search_called_when_tool_granted(tmp_path, monkeypatch):
 
 
 def test_web_search_failure_degrades_gracefully_and_is_logged(tmp_path, monkeypatch):
-    def raise_error(q, top_k=5):
+    def raise_error(q, top_k=5, **_):
         raise WebSearchError("SearXNG search request failed: connection refused")
 
     monkeypatch.setattr(agent_module, "search_as_dicts", raise_error)

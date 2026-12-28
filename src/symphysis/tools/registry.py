@@ -164,7 +164,7 @@ def build_registry(
 
         def _web_search(query: str, top_k: int = 5, _agent=agent) -> Dict[str, Any]:
             try:
-                results = search_as_dicts(query, top_k=top_k)
+                results = search_as_dicts(query, top_k=top_k, allowed_hosts=_agent.card.permissions.network)
             except WebSearchError as exc:
                 # Matches agent.py's _web_search_chunks: an optional
                 # grounding tool being unavailable is logged, not raised,

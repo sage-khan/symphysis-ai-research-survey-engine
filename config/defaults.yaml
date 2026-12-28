@@ -57,6 +57,21 @@ guardrail_default_denylist:
   - "sk-[A-Za-z0-9]{20,}"
   - "-----BEGIN (RSA |EC |DSA |OPENSSH )?PRIVATE KEY-----"
 
+# How many agents of one provider run at the same time. A local Ollama
+# answers one request at a time unless OLLAMA_NUM_PARALLEL is raised there,
+# so raise this number together with that one.
+concurrency:
+  ollama: 1
+  claude_cli: 1
+  manual: 1
+  openmanus: 1
+  default: 4
+
+# USD per million tokens, for agents with a cost limit. OpenRouter reports
+# its own cost and needs no entry. Example:
+#   anthropic/<model name>: {input: 3.0, output: 15.0}
+prices_usd_per_mtok: {}
+
 ollama:
   timeout_seconds: 900
 

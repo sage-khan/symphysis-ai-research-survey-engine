@@ -5,13 +5,16 @@ from __future__ import annotations
 
 import json
 import re
+from dataclasses import replace
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional
 
 from . import app_config, qa_checks, role_packs
+from .budget import Budget, MeteredProvider
 from .agent_card import AgentCard, AgentCardError, ModelSpec
 from .guardrails import GuardedRun, run_with_guardrails
+from .identity.card_signature import card_status
 from .instruments.base import Instrument
 from .policy.authorization import check_data_scope, check_provider_allowed
 from .policy.engine import escalated_level_ids
@@ -43,10 +46,17 @@ def _extract_json_object(raw_text: str) -> Optional[Any]:
 
 
 class Agent:
-    def __init__(self, card: AgentCard, card_source: Path, storage: SurveyStorage) -> None:
+    def __init__(self, card: AgentCard, card_source: Path, storage: SurveyStorage, should_stop: Callable[[], bool] = lambda: False) -> None:
         self.card = card
         self.storage = storage
+        self.budget = Budget(max_cost_usd=card.permissions.max_cost_usd, max_seconds=card.harness.max_seconds if self._uses_expert_card(card) else None,
+                             max_total_tokens=card.harness.max_total_tokens, should_stop=should_stop)
         check_provider_allowed(card.model.provider, card.permissions)
+        status = card_status(json.loads(Path(card_source).read_text(encoding="utf-8")))
+        if status == "changed":
+            raise AgentCardError(
+                f"The card of {card.agent_id} was changed after it was signed. Check the change, then sign it again "
+                f"with: symphysis sign {card_source}")
         storage.init_agent(card, card_source)
 
         self._retriever = None
@@ -74,6 +84,10 @@ class Agent:
                 rag_defaults.get("embedding_model"),
             )
 
+    @staticmethod
+    def _uses_expert_card(card: AgentCard) -> bool:
+        return card.runtime_backend == "expert"
+
     def _role_description(self) -> str:
         if self.card.system_prompt_override:
             # Literal, user-edited text (e.g. from the web UI's Agent panel):
@@ -84,7 +98,8 @@ class Agent:
         else:
             template_path = Path(self.card.system_prompt_template)
             template = template_path.read_text(encoding="utf-8")
-            base = template.format(role=self.card.role, role_description=self.card.role_description)
+            expertise = f"Your expertise: {self.card.expertise}.\n" if self.card.expertise else ""
+            base = template.format(role=self.card.role, role_description=self.card.role_description, expertise=expertise)
         return base + self._rules_section()
 
     def _rules_section(self) -> str:
@@ -173,7 +188,7 @@ class Agent:
         it through a whole isolated-subprocess ReAct loop would only add
         latency for no benefit."""
         ground_truth = self._qa_precheck_ground_truth()
-        provider = get_provider(self.card.model.provider)
+        provider = MeteredProvider(get_provider(self.card.model.provider), self.card.model.provider, self.budget)
         messages = [
             {"role": "system", "content": self._role_description()},
             {"role": "user", "content": self._qa_precheck_prompt(ground_truth, survey_title, survey_description)},
@@ -252,7 +267,7 @@ class Agent:
         if "web_search" not in self.card.tools:
             return []
         try:
-            results = search_as_dicts(query, top_k=5)
+            results = search_as_dicts(query, top_k=5, allowed_hosts=self.card.permissions.network)
         except WebSearchError as exc:
             # An optional grounding tool being unavailable (no API key,
             # network failure) does not fail the agent: it proceeds with
@@ -328,7 +343,7 @@ class Agent:
             )
         raise AgentCardError(
             f"Agent card {self.card.agent_id!r} has unknown runtime_backend={self.card.runtime_backend!r}; "
-            "expected 'direct_completion' or 'openmanus'."
+            "expected 'direct_completion', 'expert' or 'openmanus'."
         )
 
     def run(
@@ -339,6 +354,7 @@ class Agent:
         survey_description: str = "",
         escalation: Optional[Dict[str, Any]] = None,
     ) -> GuardedRun:
+        self.storage.notify(self.card.agent_id, "start", "")
         # Manual-provider agents skip the automated QA precheck: a human is
         # already pasting every one of that agent's responses by hand, so an
         # automated self-verification call has no model to call.
@@ -350,6 +366,8 @@ class Agent:
             # own earlier answer) needs to know which agent it is serving.
             instrument_params = {**instrument_params, "_agent_id": self.card.agent_id}
         role_description = self._role_description()
+        if self.card.runtime_backend == "expert" or hasattr(instrument, "steps"):
+            return self._run_expert(instrument, {**instrument_params, "_title": survey_title, "_description": survey_description}, role_description)
         # Same derived query drives every context source (dedicated RAG,
         # the survey's shared knowledge repo, and web search): role plus
         # the criteria being weighed is the one query that's actually
@@ -428,7 +446,7 @@ class Agent:
             }
 
         run = run_with_guardrails(
-            provider,
+            MeteredProvider(provider, effective_model.provider, self.budget),
             instrument,
             messages,
             instrument_params,
@@ -445,6 +463,41 @@ class Agent:
             provider_kwargs=self._provider_kwargs(effective_model),
         )
         self.storage.write_guarded_run(
-            self.card.agent_id, run, card=self.card, instrument_params=instrument_params, context_chunks=context_chunks
+            self.card.agent_id, run, card=self.card, instrument_params=instrument_params, context_chunks=context_chunks,
+            usage=self.budget.totals(),
+        )
+        return run
+
+    def _run_expert(self, instrument: Instrument, params: Dict[str, Any], system: str) -> GuardedRun:
+        """Questionnaires always come here, since they are answered section by
+        section. A card that did not choose the expert runtime gets the
+        checks and corrections only: no search turns and no reviewer."""
+        from .runtime.expert import ExpertProvider
+        from .tools.registry import build_registry
+
+        card, model = self.card, self.card.model
+        chosen = card.runtime_backend == "expert"
+        provider = ExpertProvider(
+            MeteredProvider(get_provider(model.provider), model.provider, self.budget),
+            instrument=instrument, params=params, system=system, role=card.role,
+            tools=build_registry(self) if model.provider != "manual" else {}, storage=self.storage, agent_id=card.agent_id,
+            spec=card.harness if chosen else replace(card.harness, review=False, max_tool_calls=0),
+            max_repairs=card.sampling.max_retries_on_malformed, denylist=card.guardrails.denylist_patterns,
+            provider_name=model.provider, role_pack=role_packs.get_role_pack_text(card.role_pack) or "",
+        )
+        messages = instrument.build_messages(system, [], params)
+        self.storage.write_prompt(card.agent_id, messages)
+        manual = {"manual_dir": str(self.storage.agent_dir(card.agent_id) / "manual_input")} if model.provider == "manual" else {}
+        run = run_with_guardrails(
+            provider, instrument, messages, params, model=model.name, temperature=model.temperature, max_tokens=model.max_tokens,
+            top_p=model.top_p, seed=model.seed, repeats=card.sampling.repeats,
+            max_retries_on_malformed=0,  # the runtime has already corrected what can be corrected
+            agreement_threshold=card.sampling.agreement_threshold, denylist_patterns=card.guardrails.denylist_patterns,
+            extra_call_kwargs=manual, provider_kwargs=self._provider_kwargs(model),
+        )
+        evidence = {e["id"]: e for found in provider._evidence.values() for e in found}
+        self.storage.write_guarded_run(
+            card.agent_id, run, card=card, instrument_params=params, context_chunks=[f"[{i}] {e['text']}" for i, e in evidence.items()],
+            usage=self.budget.totals(),
         )
         return run

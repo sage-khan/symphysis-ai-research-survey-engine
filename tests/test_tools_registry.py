@@ -89,7 +89,7 @@ def test_web_search_tool_only_registered_when_granted_via_card_tools(tmp_path):
 def test_web_search_execute_degrades_gracefully_on_failure(tmp_path, monkeypatch):
     import symphysis.tools.registry as registry_module
 
-    def _boom(query, top_k=5):
+    def _boom(query, top_k=5, **_):
         raise WebSearchError("SearXNG unreachable")
 
     monkeypatch.setattr(registry_module, "search_as_dicts", _boom)

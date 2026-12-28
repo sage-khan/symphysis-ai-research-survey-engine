@@ -5,19 +5,24 @@ solve the agent-panel posterior, optionally combine with a human panel
 
 from __future__ import annotations
 
+import hashlib
 import json
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional
 
-from . import integrity
-from .agent import Agent
-from .agent_card import AgentCard, AgentCardError, load_card
+from . import app_config, integrity, questionnaire_report
+from .agent import KNOWLEDGE_REPO_DIRNAME, Agent
+from .agent_card import AgentCard, AgentCardError, load_card, signer_for
+from .budget import RunStopped
 from .config import SurveyConfig
 from .instruments.ahp import AHPInstrument, build_full_matrix
 from .instruments.bwm import BWMInstrument
 from .instruments.bwm_delphi import BWMDelphiInstrument
 from .instruments.choice_grid import ChoiceGridInstrument
 from .instruments.hierarchical_bwm import HierarchicalBWMInstrument
+from .instruments.questionnaire import QuestionnaireInstrument
+from .identity import attestation
 from .policy.authorization import PermissionError_
 from .providers.base import ProviderError
 from .runtime.openmanus import OpenManusProviderError
@@ -35,6 +40,8 @@ from .reporting import (
 from .solvers import ahp as ahp_solver
 from .solvers import bwm_bayesian, bwm_classical
 from .solvers import hierarchical_bwm as hbwm_solver
+from .solvers import questionnaire as questionnaire_solver
+from .questionnaire import QuestionnaireError
 from .audit.logger import SurveyStorage
 from .spawning import spawn as agent_spawn
 from .spawning import pipeline as agent_pipeline
@@ -50,6 +57,7 @@ INSTRUMENTS = {
     "choice_grid": ChoiceGridInstrument(),
     "ahp": AHPInstrument(),
     "hierarchical_bwm": HierarchicalBWMInstrument(),
+    "questionnaire": QuestionnaireInstrument(),
 }
 
 
@@ -78,7 +86,7 @@ def _per_agent_entries(
         "provider": card.model.provider,
         "rag_enabled": card.rag.enabled,
     }
-    answer = {k: v for k, v in payload.items() if k not in ("reasoning", "sources_used")}
+    answer = {k: v for k, v in payload.items() if k not in ("reasoning", "sources_used", "evidence")}
     if "levels" in payload:
         # hierarchical_bwm's reasoning lives per level, not as one
         # top-level field; concatenate each level's own reasoning into one
@@ -121,6 +129,16 @@ def _solve_and_write_report(
     already-accepted samples/*.json on disk, so a hand-edited sample or a
     hand-edited rulefile that doesn't change any answer still gets
     reflected without re-running the whole survey against live providers)."""
+    if survey.instrument == "questionnaire":
+        result = _solve_questionnaire(survey, agent_payloads, per_agent_meta)
+        questionnaire = survey.instrument_params["questionnaire"]
+        storage.write_report(questionnaire_report.render(result, questionnaire))
+        (storage.report_dir / "responses.csv").write_text(questionnaire_report.to_csv(result, questionnaire), encoding="utf-8")
+        storage.write_combined_results(result)
+        integrity.write_manifest(survey.root)
+        return result
+    if survey.instrument == "choice_grid":
+        raise ValueError("The choice_grid instrument has no survey report yet; its answers are in each agent's result.json.")
     if survey.instrument == "ahp":
         result = _solve_ahp(survey, codes, agent_payloads, per_agent_meta)
         report_md = render_ahp_report(result)
@@ -149,11 +167,59 @@ def _solve_and_write_report(
     return result
 
 
-def run_survey(survey: SurveyConfig) -> Dict[str, Any]:
+def _inputs_key(survey: SurveyConfig, card_path: Path) -> str:
+    """What an agent's answers depend on. A resumed run keeps answers only
+    while none of it has changed."""
+    h = hashlib.sha256(card_path.read_bytes())
+    h.update(json.dumps([survey.instrument, survey.instrument_params, survey.title, survey.description, survey.escalation], sort_keys=True, default=str).encode())
+    shared = [survey.root / "rulefile.md", *sorted((survey.root / KNOWLEDGE_REPO_DIRNAME).rglob("*"))]
+    for path in shared:
+        if path.is_file():
+            h.update(path.name.encode() + path.read_bytes())
+    h.update(app_config.load_global_rulefile().encode())
+    return h.hexdigest()
+
+
+def _finished_payloads(storage: SurveyStorage, card: AgentCard, key: str) -> Optional[List[Dict[str, Any]]]:
+    path = storage.agents_dir / card.agent_id / "result.json"
+    if not path.exists():
+        return None
+    done = json.loads(path.read_text(encoding="utf-8"))
+    complete = done.get("inputs_sha256") == key and done.get("accepted_count", 0) >= card.sampling.repeats
+    return done["accepted_payloads"] if complete else None
+
+
+def _qa_status(agent_dir: Path) -> Optional[bool]:
+    """Whether the agent restated its configuration correctly; None when it
+    was not asked."""
+    path = agent_dir / "qa_precheck.json"
+    return json.loads(path.read_text(encoding="utf-8"))["verification"]["all_match"] if path.exists() else None
+
+
+def _concurrency(provider: str) -> int:
+    limits = app_config.get_config().get("concurrency") or {}
+    return max(1, int(limits.get(provider, limits.get("default", 1))))
+
+
+def run_survey(
+    survey: SurveyConfig,
+    *,
+    resume: bool = False,
+    on_progress: Optional[Callable[[str, str, str], None]] = None,
+    should_stop: Callable[[], bool] = lambda: False,
+) -> Dict[str, Any]:
+    """Run every agent, then solve and report.
+
+    Agents of different providers run side by side, each provider with its
+    own limit (`concurrency` in the configuration). Results are put back in
+    card order, so the report does not depend on who finished first.
+    `resume` keeps agents that already finished with exactly these inputs."""
     if survey.instrument not in INSTRUMENTS:
         raise ValueError(f"Unknown instrument '{survey.instrument}'. Known: {sorted(INSTRUMENTS)}")
     instrument = INSTRUMENTS[survey.instrument]
     storage = SurveyStorage(survey.root)
+    if on_progress:
+        storage.on_progress = on_progress
 
     # hierarchical_bwm has no single flat "dimensions" list (see
     # instruments/hierarchical_bwm.py's instrument_params shape); its
@@ -168,63 +234,82 @@ def run_survey(survey: SurveyConfig) -> Dict[str, Any]:
         if "error" in setup_review_result:
             print(f"Pipeline stage 'setup_review' did not complete: {setup_review_result['error']}")
 
-    agent_payloads: List[Dict[str, Any]] = []
-    per_agent_meta: List[Dict[str, Any]] = []
-    per_agent_detail: List[Dict[str, Any]] = []
-    pending_notices: List[str] = []
-    skipped_notices: List[str] = []
-    for card_path in survey.agent_cards:
-        card = load_card(card_path)
+    def run_one(card: AgentCard, card_path: Path) -> Dict[str, Any]:
+        """{"payloads"} plus "skipped" or "pending" text. A misconfigured or
+        uncredentialed agent (missing key, permission violation, bad card)
+        must not take down the panel: it is skipped, with the reason."""
         try:
-            # Declared before the agent does anything else, per
-            # docs/architecture/governance-layer-and-runtime-backends-plan.md
-            # §5: every agent's first trail entry is now the fact of its own
-            # spawn (DID, granted capabilities, model), not just its QA
-            # precheck. Today's flat panel is entirely root spawns
-            # (parent_did=None); runtime_backend reflects the card's own
-            # opt-in choice (default "direct_completion", the single-call
-            # path every existing card still uses; "openmanus" routes
-            # through Agent.run()'s OpenManusProvider branch instead, see
-            # agent.py::run()).
+            key = _inputs_key(survey, card_path)
+            kept = _finished_payloads(storage, card, key) if resume else None
+            if kept is not None:
+                storage.notify(card.agent_id, "done", "kept from the earlier run")
+                return {"payloads": kept}
+            if should_stop():
+                raise RunStopped("the run was stopped before this agent started")
+            # Declared before the agent does anything else: its first trail
+            # entry is the fact of its own spawn (DID, capabilities, model).
             agent_spawn.declare_root(storage, card, survey_id=survey.id, runtime_backend=card.runtime_backend)
-            agent = Agent(card, card_path, storage)
-            run = agent.run(
+            run = Agent(card, card_path, storage, should_stop=should_stop).run(
                 instrument,
                 survey.instrument_params,
                 survey_title=survey.title,
                 survey_description=survey.description,
                 escalation=survey.escalation,
             )
-        except (ProviderError, PermissionError_, AgentCardError, OpenManusProviderError, FileNotFoundError) as exc:
-            # A misconfigured or uncredentialed agent (missing API key,
-            # permission violation, bad card) must not take down the whole
-            # panel: skip it, log why, keep going. Distinct from a pending
-            # manual response, which is expected and resolves on its own.
-            # OpenManusProviderError/FileNotFoundError cover a card with
-            # runtime_backend="openmanus" whose isolated venv isn't set up,
-            # or whose OpenManus run itself failed (see agent.py's
-            # _resolve_provider/runtime/openmanus.py::OpenManusProvider) —
-            # the same "skip and keep going" behavior applies identically.
-            skipped_notices.append(f"[{card.agent_id}] {type(exc).__name__}: {exc}")
-            continue
+        except (ProviderError, PermissionError_, AgentCardError, OpenManusProviderError, QuestionnaireError, OSError, ValueError) as exc:
+            storage.notify(card.agent_id, "skipped", str(exc))
+            return {"payloads": [], "skipped": f"[{card.agent_id}] {type(exc).__name__}: {exc}"}
+        agent_dir = storage.agent_dir(card.agent_id)
+        result = json.loads((agent_dir / "result.json").read_text(encoding="utf-8"))
+        (agent_dir / "result.json").write_text(json.dumps({**result, "inputs_sha256": key}, indent=2), encoding="utf-8")
+        attestation.write(agent_dir, survey.id, json.loads(card_path.read_text(encoding="utf-8")), signer_for(card))
+        storage.notify(card.agent_id, "waiting for a person" if run.pending_manual else "done",
+                       f"{len(run.accepted)} of {card.sampling.repeats} repeats accepted")
+        pending = f"[{card.agent_id}] {run.pending_manual}" if run.pending_manual else None
+        return {"payloads": [r.payload for r in run.accepted], "pending": pending}
 
-        if run.pending_manual:
-            pending_notices.append(f"[{card.agent_id}] {run.pending_manual}")
+    skipped_notices: List[str] = []
+    cards: List[tuple[AgentCard, Path]] = []
+    for card_path in survey.agent_cards:
+        try:
+            cards.append((load_card(card_path), card_path))
+        except (AgentCardError, ValueError, TypeError) as exc:
+            skipped_notices.append(f"[{card_path.stem}] the card could not be read: {exc}")
 
-        # Loaded once per agent (not per sample): whether this agent's QA
-        # precheck restatement matched its real configuration field for
-        # field, or None if it has no precheck at all (a manual-provider
-        # agent, which skips the automated precheck entirely).
-        qa_status: Optional[bool] = None
-        qa_path = storage.agent_dir(card.agent_id) / "qa_precheck.json"
-        if qa_path.exists():
-            qa_status = json.loads(qa_path.read_text(encoding="utf-8"))["verification"]["all_match"]
+    outcomes: Dict[Path, Dict[str, Any]] = {}
+    # Same-model agents next to each other, so a local server does not reload weights for every agent.
+    queue = sorted(cards, key=lambda c: c[0].model.name)
+    lanes: Dict[str, List[tuple[AgentCard, Path]]] = {}
+    for card, path in queue:
+        lanes.setdefault("openmanus" if card.runtime_backend == "openmanus" else card.model.provider, []).append((card, path))
+    pools = [ThreadPoolExecutor(max_workers=_concurrency(lane), thread_name_prefix=f"agents-{lane}") for lane in lanes]
+    try:
+        futures = {pool.submit(run_one, *job): job[1] for pool, jobs in zip(pools, lanes.values()) for job in jobs}
+        for future in as_completed(futures):
+            outcomes[futures[future]] = future.result()
+    finally:
+        for pool in pools:
+            pool.shutdown(wait=True, cancel_futures=True)
 
-        for payload in [r.payload for r in run.accepted]:
+    agent_payloads: List[Dict[str, Any]] = []
+    per_agent_meta: List[Dict[str, Any]] = []
+    per_agent_detail: List[Dict[str, Any]] = []
+    pending_notices: List[str] = []
+    for card, card_path in cards:
+        outcome = outcomes[card_path]
+        if outcome.get("skipped"):
+            skipped_notices.append(outcome["skipped"])
+        if outcome.get("pending"):
+            pending_notices.append(outcome["pending"])
+        qa_status = _qa_status(storage.agents_dir / card.agent_id)
+        for i, payload in enumerate(outcome["payloads"]):
             agent_payloads.append(payload)
             meta, detail = _per_agent_entries(card, qa_status, payload)
-            per_agent_meta.append(meta)
+            per_agent_meta.append({**meta, "sample": i})
             per_agent_detail.append(detail)
+
+    if should_stop():
+        raise RunStopped(f"The run was stopped. {len(agent_payloads)} finished answer sets are kept; run again with resume to continue.")
 
     if skipped_notices:
         print("Skipped agents (misconfigured or uncredentialed):")
@@ -280,16 +365,12 @@ def regenerate_report(survey: SurveyConfig) -> Dict[str, Any]:
             skipped_notices.append(f"[{card.agent_id}] no accepted samples found on disk to replay")
             continue
 
-        qa_status: Optional[bool] = None
-        qa_path = agent_dir / "qa_precheck.json"
-        if qa_path.exists():
-            qa_status = json.loads(qa_path.read_text(encoding="utf-8"))["verification"]["all_match"]
-
-        for sample_path in sample_paths:
+        qa_status = _qa_status(agent_dir)
+        for i, sample_path in enumerate(sample_paths):
             payload = json.loads(sample_path.read_text(encoding="utf-8"))
             agent_payloads.append(payload)
             meta, detail = _per_agent_entries(card, qa_status, payload)
-            per_agent_meta.append(meta)
+            per_agent_meta.append({**meta, "sample": i})
             per_agent_detail.append(detail)
 
     if skipped_notices:
@@ -346,6 +427,16 @@ def _solve_bwm(
         }
 
     return result
+
+
+def _solve_questionnaire(survey: SurveyConfig, payloads: List[Dict[str, Any]], meta: List[Dict[str, Any]]) -> Dict[str, Any]:
+    samples = [{"agent_id": m["agent_id"], "sample": m["sample"], "payload": p} for m, p in zip(meta, payloads)]
+    agents = {m["agent_id"]: m for m in meta}
+    return {
+        "survey_id": survey.id, "title": survey.title, "instrument": "questionnaire",
+        "agent_panel": {"num_agents": len(agents), "num_samples": len(payloads), "per_agent_meta": list(agents.values())},
+        "questions": questionnaire_solver.solve(survey.instrument_params["questionnaire"], samples),
+    }
 
 
 def _solve_ahp(

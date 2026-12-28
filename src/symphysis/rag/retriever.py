@@ -10,10 +10,11 @@ from __future__ import annotations
 
 import math
 import re
+import threading
 from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
-from typing import List
+from typing import Any, Dict, List
 
 try:
     from sentence_transformers import SentenceTransformer
@@ -57,24 +58,19 @@ class TfidfRetriever:
             df.update(set(toks))
         n = max(len(chunks), 1)
         self.idf = {t: math.log((n + 1) / (freq + 1)) + 1 for t, freq in df.items()}
+        self._vectors = [self._vector(toks) for toks in self.doc_tokens]
+        self._norms = [math.sqrt(sum(v * v for v in vec.values())) or 1e-9 for vec in self._vectors]
 
     def _vector(self, tokens: List[str]) -> Counter:
         tf = Counter(tokens)
         return Counter({t: c * self.idf.get(t, 0.0) for t, c in tf.items()})
 
-    @staticmethod
-    def _cosine(a: Counter, b: Counter) -> float:
-        common = set(a) & set(b)
-        num = sum(a[t] * b[t] for t in common)
-        da = math.sqrt(sum(v * v for v in a.values())) or 1e-9
-        db = math.sqrt(sum(v * v for v in b.values())) or 1e-9
-        return num / (da * db)
-
     def top_k(self, query: str, k: int) -> List[Chunk]:
         qvec = self._vector(_tokenize(query))
+        # The query's own length is the same for every chunk, so it cannot change the order.
         scored = [
-            (self._cosine(qvec, self._vector(toks)), chunk)
-            for toks, chunk in zip(self.doc_tokens, self.chunks)
+            (sum(w * vec.get(t, 0.0) for t, w in qvec.items()) / norm, chunk)
+            for vec, norm, chunk in zip(self._vectors, self._norms, self.chunks)
         ]
         scored.sort(key=lambda pair: pair[0], reverse=True)
         return [chunk for _, chunk in scored[:k]]
@@ -102,6 +98,16 @@ def build_retriever(corpus_path: str, chunk_size: int, chunk_overlap: int, embed
     chunks = _load_chunks(path, chunk_size, chunk_overlap)
     if not chunks:
         raise ValueError(f"RAG corpus_path has no .txt/.md content: {corpus_path}")
-    if EMBEDDINGS_AVAILABLE and embedding_model:
-        return EmbeddingRetriever(chunks, embedding_model)
-    return TfidfRetriever(chunks)
+    backend = embedding_model if EMBEDDINGS_AVAILABLE else None
+    # The text itself is part of the key: agents share one index, and an edited file makes a new one.
+    key = (backend, tuple((c.source, c.text) for c in chunks))
+    with _INDEX_LOCK:
+        if key not in _INDEXES:
+            while len(_INDEXES) >= 8:
+                _INDEXES.pop(next(iter(_INDEXES)))
+            _INDEXES[key] = EmbeddingRetriever(chunks, backend) if backend else TfidfRetriever(chunks)
+        return _INDEXES[key]
+
+
+_INDEXES: Dict[Any, Any] = {}
+_INDEX_LOCK = threading.Lock()

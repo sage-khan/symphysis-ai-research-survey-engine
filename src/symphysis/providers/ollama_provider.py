@@ -20,11 +20,14 @@ Options:
 from __future__ import annotations
 
 import os
+import time
 from typing import Any, Dict, List, Optional
 
 import requests
 
-from .base import ProviderError, ProviderResponse
+from .base import ProviderError, ProviderResponse, ToolCall, ToolsUnsupported
+
+_RETRY_WAITS = (2, 8)  # seconds; for a refused connection, a full queue (503) or a server fault
 
 
 class OllamaProvider:
@@ -79,6 +82,8 @@ class OllamaProvider:
         timeout: float | None = None,
         options: Optional[Dict[str, Any]] = None,
         think: Any = None,
+        tools: Optional[List[Dict[str, Any]]] = None,
+        schema: Optional[Dict[str, Any]] = None,
         **extra: Any,
     ) -> ProviderResponse:
         payload: Dict[str, Any] = {
@@ -96,14 +101,44 @@ class OllamaProvider:
         }
         if think is not None:
             payload["think"] = think
-        try:
-            resp = requests.post(f"{self.base_url}/api/chat", json=payload, timeout=timeout or self.default_timeout)
-            resp.raise_for_status()
-        except requests.RequestException as exc:
-            raise ProviderError(f"Ollama request failed: {exc}") from exc
-
-        data = resp.json()
+        if tools:
+            payload["tools"] = [{"type": "function", "function": t} for t in tools]
+        if schema:
+            payload["format"] = schema
+        data = self._post(payload, timeout or self.default_timeout)
         data["_engine"] = self.fingerprint(model)
         data["_request_options"] = {**payload["options"], **({"think": think} if think is not None else {})}
-        text = data.get("message", {}).get("content", "")
-        return ProviderResponse(text=text, raw=data, model=model, finish_reason=data.get("done_reason", ""))
+        message = data.get("message", {})
+        return ProviderResponse(
+            text=message.get("content", ""),
+            raw=data,
+            model=model,
+            finish_reason=data.get("done_reason", ""),
+            usage={"prompt_tokens": data.get("prompt_eval_count"), "output_tokens": data.get("eval_count"), "cost_usd": 0.0},
+            thinking=message.get("thinking") or "",
+            tool_calls=[ToolCall(c.get("id") or f"call_{i}", c["function"]["name"], c["function"].get("arguments") or {})
+                        for i, c in enumerate(message.get("tool_calls") or [])],
+            message=message,
+        )
+
+    def _post(self, payload: Dict[str, Any], timeout: float) -> Dict[str, Any]:
+        payload = {**payload, "messages": [
+            {"role": "tool", "tool_name": m["name"], "content": m["content"]} if m["role"] == "tool" else m
+            for m in payload["messages"]
+        ]}
+        for wait in (*_RETRY_WAITS, None):
+            try:
+                resp = requests.post(f"{self.base_url}/api/chat", json=payload, timeout=timeout)
+                resp.raise_for_status()
+                return resp.json()
+            except requests.RequestException as exc:
+                status = exc.response.status_code if exc.response is not None else None
+                if status == 400 and payload.get("tools") and "tool" in exc.response.text.lower():
+                    raise ToolsUnsupported(f"{payload['model']} cannot call tools: {exc.response.text}") from exc
+                # A read timeout is not repeated: the same prompt would take as long again.
+                transient = isinstance(exc, requests.ConnectionError) or status in (429, 500, 502, 503, 504)
+                if wait is None or not transient:
+                    detail = f" ({exc.response.text[:300]})" if exc.response is not None else ""
+                    raise ProviderError(f"Ollama request failed: {exc}{detail}") from exc
+                time.sleep(wait)
+        raise AssertionError("unreachable")

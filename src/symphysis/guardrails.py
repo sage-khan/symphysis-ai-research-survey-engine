@@ -26,11 +26,36 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
+from itertools import combinations
 from typing import Any, Callable, Dict, List
 
 from .instruments.base import Instrument, InstrumentResult
 from .providers.base import LLMProvider, ProviderError, ProviderResponse
 from .providers.manual_provider import ManualResponsePending
+
+
+_NOT_ANSWERS = {"reasoning", "reason", "sources", "sources_used", "confidence", "evidence", "option_order", "unanswered"}
+
+
+def _leaves(value: Any, path: str = "") -> Dict[str, Any]:
+    if isinstance(value, dict):
+        return {k: v for key, item in value.items() if key not in _NOT_ANSWERS for k, v in _leaves(item, f"{path}/{key}").items()}
+    return {path: value}
+
+
+def answer_agreement(results: List[InstrumentResult]) -> float | None:
+    """Mean share of equal answers over all pairs of repeats. Two numbers
+    count as equal when they are at most one point apart. Free texts are
+    left out, because no two are ever the same string."""
+    flat = [{k: v for k, v in _leaves(r.payload).items() if not (isinstance(v, str) and " " in v)} for r in results]
+    shares = []
+    for a, b in combinations(flat, 2):
+        keys = set(a) | set(b)
+        close = lambda x, y: x == y or (  # noqa: E731
+            isinstance(x, (int, float)) and isinstance(y, (int, float)) and abs(x - y) <= 1)
+        if keys:
+            shares.append(sum(k in a and k in b and close(a[k], b[k]) for k in keys) / len(keys))
+    return round(sum(shares) / len(shares), 4) if shares else None
 
 
 @dataclass
@@ -40,6 +65,7 @@ class GuardedRun:
     raw_completions: List[ProviderResponse]  # every completion, accepted or not, for the audit log
     accepted_raw: List[ProviderResponse] = field(default_factory=list)  # same order/index as `accepted`; the exact raw completion that produced each one (so e.g. a reasoning model's "thinking" field can be shown alongside its parsed answer)
     flagged_low_agreement: bool = False
+    agreement: float | None = None  # share of answers that repeats of the same agent have in common, 0 to 1
     pending_manual: str | None = None  # message to show the human, if a manual response is awaited
     # One typed outcome per requested sample, in sample order:
     # {"sample_idx", "seed", "outcome", "attempts", "accepted_index"}. outcome is
@@ -184,8 +210,8 @@ def run_with_guardrails(
         })
 
     flagged = False
-    if agreement_threshold > 0 and agreement_fn is not None and len(accepted) > 1:
-        agreement = agreement_fn(accepted)
+    agreement = (agreement_fn or answer_agreement)(accepted) if len(accepted) > 1 else None
+    if agreement_threshold > 0 and agreement is not None:
         flagged = agreement < agreement_threshold
 
     return GuardedRun(
@@ -194,6 +220,7 @@ def run_with_guardrails(
         rejected=rejected,
         raw_completions=raw_completions,
         flagged_low_agreement=flagged,
+        agreement=agreement,
         pending_manual=pending_manual,
         sample_outcomes=sample_outcomes,
     )
