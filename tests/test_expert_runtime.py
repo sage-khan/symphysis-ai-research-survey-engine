@@ -252,3 +252,9 @@ def test_best_worst_study_gets_correction_and_review_too(tmp_path, monkeypatch):
     assert s.phases() == ["answer", "repair", "review"]
     assert "complete JSON object again" in s.seen[1][1][-1]["content"]
     assert out["agent_panel"]["num_agents"] == 1
+
+
+def test_an_objection_that_only_repeats_the_fault_list_is_ignored(tmp_path, monkeypatch):
+    s = Script([GOOD], review='{"issues": [{"question": "trust", "fault": "The answer misreads the question."}]}', revise=[reply(trust=entry(1))])
+    run_survey(make(tmp_path, monkeypatch, s))
+    assert "revise" not in s.phases()

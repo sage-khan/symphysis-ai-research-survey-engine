@@ -23,7 +23,7 @@ provider_base_urls:
 # Applied when a new Agent Card is created and a field is left unset.
 model_defaults:
   temperature: 0.7
-  max_tokens: 1024
+  max_tokens: 4096   # answers with reasons, and models that think first, need room
   top_p: 1.0
   seed: 42
 

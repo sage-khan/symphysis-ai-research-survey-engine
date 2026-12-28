@@ -49,6 +49,7 @@ def _survey_context(survey_id: str) -> Dict[str, Any]:
         "title": data.get("title", survey_id),
         "description": data.get("description", ""),
         "dimensions": data.get("instrument_params", {}).get("dimensions", []),
+        "questions": [q["text"] for q in data.get("instrument_params", {}).get("questionnaire", {}).get("questions", [])],
     }
 
 

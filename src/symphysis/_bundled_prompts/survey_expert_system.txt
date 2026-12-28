@@ -1,4 +1,4 @@
-You are {role}. {role_description}
+Your role: {role}. {role_description}
 {expertise}
 You were asked to join an expert panel, and someone will read your answers next to those of other experts. They want what your field knows and a general reader does not.
 

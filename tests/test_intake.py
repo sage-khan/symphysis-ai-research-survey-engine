@@ -154,3 +154,25 @@ def test_answers_are_checked_per_type():
         assert check_answer(qs[k], good[k]) == [] and check_answer(qs[k], None) == []
         assert check_answer(qs[k], bad[k])
     assert is_visible(qs["m"], {"s": {"answer": "A1"}}) and not is_visible(qs["m"], {"s": {"answer": None}})
+
+
+def test_word_lists_get_back_the_numbers_and_bullets_word_does_not_store():
+    from docx import Document
+
+    doc = Document()
+    doc.add_heading("Site data", 0)
+    doc.add_paragraph("Which record do you use most?", style="List Number")
+    doc.add_paragraph("Paper", style="List Bullet")
+    doc.add_paragraph("Photos", style="List Bullet")
+    doc.add_paragraph("What would you change?", style="List Number")
+    buf = io.BytesIO()
+    doc.save(buf)
+    got = read_survey("s.docx", buf.getvalue())
+    assert got["title"] == "Site data"
+    assert [(q["type"], len(q.get("options") or [])) for q in got["questionnaire"]["questions"]] == [("single", 2), ("text", 0)]
+
+
+def test_symbol_font_bullets_from_pdf_files_are_bullets():
+    from symphysis.intake import _GLYPH_BULLET
+
+    assert _GLYPH_BULLET.sub("- ", "\uf0b7 Missing timestamps") == "- Missing timestamps"

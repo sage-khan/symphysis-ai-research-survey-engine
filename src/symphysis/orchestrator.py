@@ -167,6 +167,9 @@ def _solve_and_write_report(
     return result
 
 
+SKIPPED_FILENAME = "skipped.json"
+
+
 def _inputs_key(survey: SurveyConfig, card_path: Path) -> str:
     """What an agent's answers depend on. A resumed run keeps answers only
     while none of it has changed."""
@@ -242,6 +245,7 @@ def run_survey(
             key = _inputs_key(survey, card_path)
             kept = _finished_payloads(storage, card, key) if resume else None
             if kept is not None:
+                (storage.agent_dir(card.agent_id) / SKIPPED_FILENAME).unlink(missing_ok=True)
                 storage.notify(card.agent_id, "done", "kept from the earlier run")
                 return {"payloads": kept}
             if should_stop():
@@ -257,9 +261,13 @@ def run_survey(
                 escalation=survey.escalation,
             )
         except (ProviderError, PermissionError_, AgentCardError, OpenManusProviderError, QuestionnaireError, OSError, ValueError) as exc:
+            # Answers from an earlier run stay on disk; this marks them as not part of the latest one.
+            (storage.agent_dir(card.agent_id) / SKIPPED_FILENAME).write_text(
+                json.dumps({"reason": f"{type(exc).__name__}: {exc}"}), encoding="utf-8")
             storage.notify(card.agent_id, "skipped", str(exc))
             return {"payloads": [], "skipped": f"[{card.agent_id}] {type(exc).__name__}: {exc}"}
         agent_dir = storage.agent_dir(card.agent_id)
+        (agent_dir / SKIPPED_FILENAME).unlink(missing_ok=True)
         result = json.loads((agent_dir / "result.json").read_text(encoding="utf-8"))
         (agent_dir / "result.json").write_text(json.dumps({**result, "inputs_sha256": key}, indent=2), encoding="utf-8")
         attestation.write(agent_dir, survey.id, json.loads(card_path.read_text(encoding="utf-8")), signer_for(card))
@@ -361,6 +369,9 @@ def regenerate_report(survey: SurveyConfig) -> Dict[str, Any]:
         agent_dir = storage.agents_dir / card.agent_id
         samples_dir = agent_dir / "samples"
         sample_paths = sorted(samples_dir.glob("sample_*.json")) if samples_dir.exists() else []
+        if (agent_dir / SKIPPED_FILENAME).exists():
+            skipped_notices.append(f"[{card.agent_id}] skipped in the latest run; its older answers are not used")
+            continue
         if not sample_paths:
             skipped_notices.append(f"[{card.agent_id}] no accepted samples found on disk to replay")
             continue

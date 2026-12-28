@@ -8,7 +8,7 @@ import json
 from typing import Any, Dict, List
 
 from .instruments.questionnaire import _show
-from .questionnaire import normalise
+from .questionnaire import asks_about_own_past, normalise
 
 
 def _pct(x: float) -> str:
@@ -29,6 +29,9 @@ def _question(q: Dict[str, Any], r: Dict[str, Any]) -> List[str]:
     counts += [f"{r[k]} {words}" for k, words in (("n_cannot_judge", "could not judge it"), ("n_no_valid_answer", "gave no valid answer"),
                                                    ("n_not_asked", "were not asked, by its condition")) if r[k]]
     lines += [", ".join(counts) + ".", ""]
+    if asks_about_own_past(q):
+        lines += ["This question asks about the respondent's own past. An AI agent has none, so read these answers as what the model "
+                  "expects of such a person, not as experience.", ""]
     s, labels = r["summary"], {o["code"]: o["label"] for o in q.get("options", [])}
     if not s:
         return lines

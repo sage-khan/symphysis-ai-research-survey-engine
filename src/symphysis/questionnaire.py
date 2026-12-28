@@ -19,7 +19,7 @@ instrument pass through it, so a survey that saves is a survey that runs.
 from __future__ import annotations
 
 import re
-from typing import Any, Dict, List, Tuple
+from typing import Any, Dict, List
 
 TYPES = ("single", "multi", "scale", "matrix", "rank", "number", "text")
 _CHOICE_TYPES = ("single", "multi", "matrix", "rank")
@@ -125,6 +125,15 @@ def normalise(raw: Dict[str, Any]) -> Dict[str, Any]:
         raise QuestionnaireError(problems)
     used = {q["section"] for q in questions}
     return {"sections": [s for s in sections if s["id"] in used], "questions": questions}
+
+
+_OWN_PAST = re.compile(r"\b(have|did|had) you\b|\bhow (often|many times) (do|did|have) you\b|\byour (age|gender|salary|years of)\b", re.IGNORECASE)
+
+
+def asks_about_own_past(q: Dict[str, Any]) -> bool:
+    """A question about what the respondent did, met or is. An AI agent has
+    no such past, so its answer is an invention in the voice of the role."""
+    return bool(_OWN_PAST.search(q["text"]))
 
 
 def is_visible(q: Dict[str, Any], answers: Dict[str, Any]) -> bool:

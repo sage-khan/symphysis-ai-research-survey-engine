@@ -150,14 +150,12 @@ async def upload_knowledge_base_file(kb_id: str, file: UploadFile = File(...)) -
         # .pdf / .docx: convert to a plain-text/.md derivative first, per
         # this repo's file-read-write.md rule; matches knowledge.py's
         # survey-level knowledge_repo upload handling exactly.
-        from .parsing.document_parser import _extract_text_docx, _extract_text_pdf
+        from symphysis.intake import IntakeError, document_text
 
         try:
-            text = _extract_text_pdf(data) if suffix == ".pdf" else _extract_text_docx(data)
-        except Exception as exc:
-            raise HTTPException(422, f"Could not extract text from {filename}: {exc}") from exc
-        if not text or not text.strip():
-            raise HTTPException(422, f"No extractable text found in {filename}.")
+            text = document_text(filename, data)
+        except IntakeError as exc:
+            raise HTTPException(422, f"{filename}: {exc}") from exc
         dest = d / f"{Path(filename).stem}.md"
         dest.write_text(text, encoding="utf-8")
 

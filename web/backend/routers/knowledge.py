@@ -64,22 +64,13 @@ async def upload_knowledge_file(survey_id: str, file: UploadFile = File(...)) ->
         dest.write_bytes(data)
     else:
         # .pdf / .docx: convert to a plain-text/.md derivative, per this
-        # repo's file-read-write.md rule ("never parse a non-text format
-        # directly downstream, convert it to .txt/.md first"). Uses the
-        # same full-text extraction the survey-criteria PDF/DOCX parser
-        # uses internally (not that parser's public parse_pdf/parse_docx,
-        # which discards everything except lines matching its narrow
-        # "CODE: Label" candidate heuristic). A knowledge document needs
-        # the actual prose, not just the handful of lines that happen to
-        # look like a criterion definition.
-        from .parsing.document_parser import _extract_text_docx, _extract_text_pdf
+        # repo's file-read-write.md rule.
+        from symphysis.intake import IntakeError, document_text
 
         try:
-            text = _extract_text_pdf(data) if suffix == ".pdf" else _extract_text_docx(data)
-        except Exception as exc:
-            raise HTTPException(422, f"Could not extract text from {filename}: {exc}") from exc
-        if not text or not text.strip():
-            raise HTTPException(422, f"No extractable text found in {filename}.")
+            text = document_text(filename, data)
+        except IntakeError as exc:
+            raise HTTPException(422, f"{filename}: {exc}") from exc
         dest = d / f"{Path(filename).stem}.md"
         dest.write_text(text, encoding="utf-8")
 

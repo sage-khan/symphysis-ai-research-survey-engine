@@ -24,7 +24,7 @@ from typing import Any, Dict, List
 from fastapi import APIRouter, HTTPException
 
 from ..paths import LIBRARY_ROOT, survey_dir
-from .agents import DEFAULT_PROMPT_TEMPLATE, AgentIn, _agent_card_module, _safe_id
+from .agents import AgentIn, _agent_card_module, _safe_id, build_card, survey_instrument
 
 router = APIRouter(prefix="/api/library", tags=["library"])
 
@@ -35,6 +35,7 @@ def _library_path(agent_id: str) -> Path:
 
 def _summary(card) -> Dict[str, Any]:
     return {
+        "runtime_backend": card.runtime_backend or "direct_completion",
         "agent_id": card.agent_id,
         "display_name": card.display_name,
         "expertise": card.expertise,
@@ -67,35 +68,12 @@ def get_library_agent(agent_id: str) -> Dict[str, Any]:
 
 @router.post("/agents")
 def create_library_agent(body: AgentIn) -> Dict[str, Any]:
-    ac = _agent_card_module()
     agent_id = _safe_id(body.agent_id, "agent_id")
     path = _library_path(agent_id)
     if path.exists():
         raise HTTPException(409, f"Library agent '{agent_id}' already exists.")
 
-    card = ac.new_card(
-        agent_id=agent_id,
-        role=body.role,
-        role_description=body.role_description,
-        system_prompt_template=body.system_prompt_template or DEFAULT_PROMPT_TEMPLATE,
-        model=ac.ModelSpec(**body.model.model_dump()),
-        instrument=body.instrument,
-        rag=ac.RagSpec(**body.rag.model_dump()),
-        sampling=ac.SamplingSpec(**body.sampling.model_dump()),
-        permissions=ac.PermissionsSpec(
-            data_scopes=body.permissions.data_scopes,
-            allowed_providers=body.permissions.allowed_providers or [body.model.provider],
-            max_cost_usd=body.permissions.max_cost_usd,
-        ),
-        guardrails=ac.GuardrailsSpec(denylist_patterns=body.guardrails.denylist_patterns),
-        tools=body.tools,
-        display_name=body.display_name,
-        expertise=body.expertise,
-        role_pack=body.role_pack,
-        rulefile=body.rulefile,
-        system_prompt_override=body.system_prompt_override or None,
-        did_seed=body.did_seed,
-    )
+    card = build_card(body, body.instrument or "bwm")
     card.write(path)
     return card.to_dict()
 
@@ -108,32 +86,8 @@ def update_library_agent(agent_id: str, body: AgentIn) -> Dict[str, Any]:
     if not path.exists():
         raise HTTPException(404, f"No library agent '{agent_id}'")
 
-    existing = ac.load_card(path)  # keep the existing DID; identity doesn't change on edit
-    card = ac.AgentCard(
-        schema_version=existing.schema_version,
-        agent_id=agent_id,
-        role=body.role,
-        role_description=body.role_description,
-        instrument=body.instrument,
-        system_prompt_template=body.system_prompt_template or existing.system_prompt_template,
-        system_prompt_override=body.system_prompt_override or None,
-        model=ac.ModelSpec(**body.model.model_dump()),
-        rag=ac.RagSpec(**body.rag.model_dump()),
-        sampling=ac.SamplingSpec(**body.sampling.model_dump()),
-        permissions=ac.PermissionsSpec(
-            data_scopes=body.permissions.data_scopes,
-            allowed_providers=body.permissions.allowed_providers or [body.model.provider],
-            max_cost_usd=body.permissions.max_cost_usd,
-        ),
-        guardrails=ac.GuardrailsSpec(denylist_patterns=body.guardrails.denylist_patterns),
-        did=existing.did,
-        environment=existing.environment,
-        tools=body.tools,
-        display_name=body.display_name,
-        expertise=body.expertise,
-        role_pack=body.role_pack,
-        rulefile=body.rulefile,
-    )
+    existing = ac.load_card(path)
+    card = build_card(body, body.instrument or existing.instrument, existing=existing)
     card.write(path)
     return card.to_dict()
 
@@ -170,5 +124,6 @@ def assign_to_survey(agent_id: str, survey_id: str) -> Dict[str, Any]:
 
     dest_path.parent.mkdir(parents=True, exist_ok=True)
     card = ac.load_card(src_path)
+    card.instrument = survey_instrument(d)
     card.write(dest_path)
     return card.to_dict()

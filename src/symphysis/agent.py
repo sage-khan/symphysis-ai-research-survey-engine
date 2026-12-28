@@ -7,6 +7,7 @@ import json
 import re
 from dataclasses import replace
 from datetime import datetime, timezone
+from importlib import resources
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
 
@@ -97,7 +98,10 @@ class Agent:
             base = self.card.system_prompt_override
         else:
             template_path = Path(self.card.system_prompt_template)
-            template = template_path.read_text(encoding="utf-8")
+            bundled = resources.files("symphysis") / "_bundled_prompts" / template_path.name
+            # A card carries the path of the machine it was made on; the prompts that ship with Symphysis are found by name elsewhere.
+            source = bundled if not template_path.exists() and bundled.is_file() else template_path
+            template = source.read_text(encoding="utf-8")
             expertise = f"Your expertise: {self.card.expertise}.\n" if self.card.expertise else ""
             base = template.format(role=self.card.role, role_description=self.card.role_description, expertise=expertise)
         return base + self._rules_section()

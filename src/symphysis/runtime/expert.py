@@ -67,10 +67,13 @@ Report an entry only for one of these faults:
 - the reason argues for a different answer than the one given
 - the reason states as fact something the cited evidence does not say
 - the reason would fit any question or any profession
+- the reason carries a figure from the evidence over to something the evidence did not measure
 - two answers contradict each other
 - the answer misreads the question
 
 Most sets have few faults, and many have none. An empty list is a normal result."""
+
+_FAULTS = {line[2:].strip().lower() for line in _REVIEW_SYSTEM.splitlines() if line.startswith("- ")}
 
 _REVIEW = """\
 Respondent's role: {role}
@@ -288,6 +291,8 @@ class ExpertProvider:
                 {"role": "user", "content": _REVIEW.format(role=self.role, task=task, answers=json.dumps(good, indent=1, ensure_ascii=False))}], schema=schema)
             issues = [i for i in (extract_json(reply.text) or {}).get("issues") or []
                       if isinstance(i, dict) and i.get("question") in good and i.get("fault")]
+            # An objection that only repeats the fault list names nothing the author could check.
+            issues = [i for i in issues if str(i["fault"]).strip().lower().rstrip(".") not in _FAULTS]
             if not issues:
                 return
             only = sorted({i["question"] for i in issues})

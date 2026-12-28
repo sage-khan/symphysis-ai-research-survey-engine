@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import json
 import re
+from dataclasses import replace
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Literal, Optional
 
+import yaml
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
@@ -16,7 +18,7 @@ router = APIRouter(prefix="/api", tags=["agents"])
 
 _ID_RE = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$")
 KNOWN_PROVIDERS = ["ollama", "anthropic", "openai", "openrouter", "groq", "gemini", "xai", "manual"]
-DEFAULT_PROMPT_TEMPLATE = str((CONFIG_DIR / "prompts" / "expert_panel_system.txt").resolve())
+DEFAULT_PROMPT_TEMPLATE = str((CONFIG_DIR / "prompts" / "survey_expert_system.txt").resolve())
 
 
 def _cfg():
@@ -56,6 +58,8 @@ class ModelIn(BaseModel):
     max_tokens: int = Field(default_factory=lambda: _cfg().model_defaults().get("max_tokens", 1024))
     top_p: float = Field(default_factory=lambda: _cfg().model_defaults().get("top_p", 1.0))
     seed: Optional[int] = Field(default_factory=lambda: _cfg().model_defaults().get("seed"))
+    options: Dict[str, Any] = {}
+    think: Optional[bool | str] = None
 
 
 class RagIn(BaseModel):
@@ -82,7 +86,16 @@ class SamplingIn(BaseModel):
 class PermissionsIn(BaseModel):
     data_scopes: List[str] = []
     allowed_providers: Optional[List[str]] = None
-    max_cost_usd: Optional[float] = None
+    max_cost_usd: Optional[float] = Field(default=None, gt=0)
+    network: List[str] = []
+
+
+class HarnessIn(BaseModel):
+    review: bool = True
+    section_size: int = Field(default=8, ge=1, le=50)
+    max_tool_calls: int = Field(default=6, ge=0, le=50)
+    max_seconds: Optional[float] = Field(default=3600, gt=0)
+    max_total_tokens: Optional[int] = Field(default=None, gt=0)
 
 
 class GuardrailsIn(BaseModel):
@@ -97,7 +110,7 @@ class AgentIn(BaseModel):
     role_pack: Optional[str] = None
     rulefile: str = ""
     role_description: str
-    instrument: str = "bwm"
+    instrument: Optional[str] = None  # an agent in a survey always takes the survey's own
     system_prompt_template: Optional[str] = None
     system_prompt_override: Optional[str] = None
     model: ModelIn
@@ -106,7 +119,11 @@ class AgentIn(BaseModel):
     permissions: PermissionsIn = PermissionsIn()
     guardrails: GuardrailsIn = GuardrailsIn()
     tools: List[str] = []
-    did_seed: str = "agentic-survey-tool-default-seed-v1"
+    runtime_backend: Literal["direct_completion", "expert", "openmanus"] = "expert"
+    qa_precheck: bool = False
+    escalation_exempt: bool = False
+    harness: HarnessIn = HarnessIn()
+    did_seed: Optional[str] = None  # None: a private key in this machine's key store
 
 
 def _agent_card_module():
@@ -114,6 +131,39 @@ def _agent_card_module():
     from symphysis import agent_card
 
     return agent_card
+
+
+def build_card(body: AgentIn, instrument: str, existing: Any = None) -> Any:
+    """An AgentCard from a form. On an edit, a field the form did not send
+    keeps the value the card already has, and the identity never changes."""
+    ac = _agent_card_module()
+    sent = body.model_dump(exclude_unset=True)
+    specs = {"model": ac.ModelSpec, "rag": ac.RagSpec, "sampling": ac.SamplingSpec, "permissions": ac.PermissionsSpec,
+             "guardrails": ac.GuardrailsSpec, "harness": ac.HarnessSpec}
+    values = body.model_dump()
+    values["permissions"]["allowed_providers"] = values["permissions"]["allowed_providers"] or [body.model.provider]
+    fields = {k: spec(**values[k]) for k, spec in specs.items()}
+    if existing is not None:
+        sent.pop("did_seed", None)
+        sent.pop("agent_id", None)
+        changes = {k: v for k, v in sent.items() if k not in specs and k != "instrument"}
+        changes["system_prompt_override"] = values["system_prompt_override"] or None if "system_prompt_override" in sent else existing.system_prompt_override
+        changes["system_prompt_template"] = body.system_prompt_template or existing.system_prompt_template
+        for key in specs:
+            if key in sent:
+                changed = {k: v for k, v in sent[key].items() if not (key == "permissions" and k == "allowed_providers" and not v)}
+                changes[key] = replace(getattr(existing, key), **changed)
+        permissions = changes.get("permissions", existing.permissions)
+        if body.model.provider not in permissions.allowed_providers:
+            changes["permissions"] = replace(permissions, allowed_providers=[*permissions.allowed_providers, body.model.provider])
+        return replace(existing, instrument=instrument, **changes)
+    plain = {k: v for k, v in values.items() if k not in specs and k not in ("instrument", "system_prompt_template", "system_prompt_override")}
+    return ac.new_card(**plain, **fields, instrument=instrument, system_prompt_template=body.system_prompt_template or DEFAULT_PROMPT_TEMPLATE,
+                       system_prompt_override=body.system_prompt_override or None)
+
+
+def survey_instrument(survey_dir_: Path) -> str:
+    return (yaml.safe_load((survey_dir_ / "survey.yaml").read_text(encoding="utf-8")) or {}).get("instrument") or "bwm"
 
 
 @router.get("/providers")
@@ -160,6 +210,8 @@ def list_agents(survey_id: str) -> List[Dict[str, Any]]:
                 "provider": card.model.provider,
                 "model": card.model.name,
                 "rag_enabled": card.rag.enabled,
+                "runtime_backend": card.runtime_backend or "direct_completion",
+                "repeats": card.sampling.repeats,
                 "tools": card.tools,
                 "did": card.did.id,
             }
@@ -180,35 +232,12 @@ def get_agent(survey_id: str, agent_id: str) -> Dict[str, Any]:
 @router.post("/surveys/{survey_id}/agents")
 def create_agent(survey_id: str, body: AgentIn) -> Dict[str, Any]:
     d = _survey_or_404(survey_id)
-    ac = _agent_card_module()
     agent_id = _safe_id(body.agent_id, "agent_id")
     path = d / "agents" / f"{agent_id}.json"
     if path.exists():
         raise HTTPException(409, f"Agent '{agent_id}' already exists in this survey.")
 
-    card = ac.new_card(
-        agent_id=agent_id,
-        role=body.role,
-        role_description=body.role_description,
-        system_prompt_template=body.system_prompt_template or DEFAULT_PROMPT_TEMPLATE,
-        model=ac.ModelSpec(**body.model.model_dump()),
-        instrument=body.instrument,
-        rag=ac.RagSpec(**body.rag.model_dump()),
-        sampling=ac.SamplingSpec(**body.sampling.model_dump()),
-        permissions=ac.PermissionsSpec(
-            data_scopes=body.permissions.data_scopes,
-            allowed_providers=body.permissions.allowed_providers or [body.model.provider],
-            max_cost_usd=body.permissions.max_cost_usd,
-        ),
-        guardrails=ac.GuardrailsSpec(denylist_patterns=body.guardrails.denylist_patterns),
-        tools=body.tools,
-        display_name=body.display_name,
-        expertise=body.expertise,
-        role_pack=body.role_pack,
-        rulefile=body.rulefile,
-        system_prompt_override=body.system_prompt_override or None,
-        did_seed=body.did_seed,
-    )
+    card = build_card(body, survey_instrument(d))
     card.write(path)
     return card.to_dict()
 
@@ -222,32 +251,7 @@ def update_agent(survey_id: str, agent_id: str, body: AgentIn) -> Dict[str, Any]
     if not path.exists():
         raise HTTPException(404, f"No agent '{agent_id}' in survey '{survey_id}'")
 
-    existing = ac.load_card(path)  # keep the existing DID; identity doesn't change on edit
-    card = ac.AgentCard(
-        schema_version=existing.schema_version,
-        agent_id=agent_id,
-        role=body.role,
-        role_description=body.role_description,
-        instrument=body.instrument,
-        system_prompt_template=body.system_prompt_template or existing.system_prompt_template,
-        system_prompt_override=body.system_prompt_override or None,
-        model=ac.ModelSpec(**body.model.model_dump()),
-        rag=ac.RagSpec(**body.rag.model_dump()),
-        sampling=ac.SamplingSpec(**body.sampling.model_dump()),
-        permissions=ac.PermissionsSpec(
-            data_scopes=body.permissions.data_scopes,
-            allowed_providers=body.permissions.allowed_providers or [body.model.provider],
-            max_cost_usd=body.permissions.max_cost_usd,
-        ),
-        guardrails=ac.GuardrailsSpec(denylist_patterns=body.guardrails.denylist_patterns),
-        did=existing.did,
-        environment=existing.environment,
-        tools=body.tools,
-        display_name=body.display_name,
-        expertise=body.expertise,
-        role_pack=body.role_pack,
-        rulefile=body.rulefile,
-    )
+    card = build_card(body, survey_instrument(d), existing=ac.load_card(path))
     card.write(path)
     return card.to_dict()
 
@@ -310,3 +314,29 @@ def get_lineage(survey_id: str) -> Dict[str, Any]:
     lineage_path = d / "lineage.json"
     edges = json.loads(lineage_path.read_text(encoding="utf-8")) if lineage_path.exists() else []
     return {"edges": edges}
+
+
+@router.get("/surveys/{survey_id}/identities")
+def get_identities(survey_id: str) -> List[Dict[str, Any]]:
+    """Per agent: is its card signed and unchanged, are its answers the ones
+    it signed, and is its key private or derived from a published seed."""
+    from symphysis.identity.attestation import verify_survey
+
+    return verify_survey(_survey_or_404(survey_id))
+
+
+@router.post("/surveys/{survey_id}/agents/{agent_id}/{action}")
+def change_identity(survey_id: str, agent_id: str, action: Literal["sign", "rotate-key"]) -> Dict[str, Any]:
+    """`sign` accepts a card that was edited by hand; `rotate-key` gives the
+    agent a new key, vouched for by the old one."""
+    ac = _agent_card_module()
+    path = _survey_or_404(survey_id) / "agents" / f"{_safe_id(agent_id, 'agent_id')}.json"
+    if not path.exists():
+        raise HTTPException(404, f"No agent '{agent_id}' in survey '{survey_id}'")
+    card = ac.load_card(path)
+    if ac.signer_for(card) is None:
+        raise HTTPException(409, f"The key of {agent_id} is not on this machine, so it cannot sign here.")
+    if action == "rotate-key":
+        ac.rotate_key(card)
+    card.write(path)
+    return card.to_dict()

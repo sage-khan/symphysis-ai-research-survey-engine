@@ -75,6 +75,13 @@ def compute_analytics(survey_dir: Path, is_running: bool = False) -> Dict[str, A
             per_agent.append(entry)
             continue
 
+        skipped_path = runtime_dir / "skipped.json"
+        if skipped_path.exists() and not is_running:
+            entry["status"], entry["detail"] = "skipped", _read_json(skipped_path)["reason"]
+            counts["skipped"] += 1
+            per_agent.append(entry)
+            continue
+
         result_path = runtime_dir / "result.json"
         if not result_path.exists():
             if is_running:
@@ -100,7 +107,8 @@ def compute_analytics(survey_dir: Path, is_running: bool = False) -> Dict[str, A
         if accepted:
             entry["status"] = "contributed"
             counts["contributed"] += 1
-            for i, payload in enumerate(accepted):
+            entry["agreement"], entry["usage"] = result.get("agreement"), result.get("usage")
+            for i, payload in enumerate(accepted if "answers" not in accepted[0] else []):
                 entry["samples"].append(
                     {
                         "index": i,

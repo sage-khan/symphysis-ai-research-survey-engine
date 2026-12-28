@@ -29,13 +29,17 @@ should be created.
 Respond with ONLY a JSON array, no other text, in exactly this shape:
 [
   {"source": "library", "agent_id": "<id of an existing library agent to reuse, must be one from the list below>"},
-  {"source": "new", "agent_id": "<new, unique, kebab-case id>", "display_name": "<a human name or persona label>", "role": "<short role title>", "expertise": "<one-line profession/expertise summary>", "role_description": "<1-3 sentence professional persona>", "model": {"provider": "ollama", "name": "<a real model name>"}}
+  {"source": "new", "agent_id": "<new, unique, kebab-case id>", "display_name": "<a human name or persona label>", "role": "<short role title>", "expertise": "<one-line profession/expertise summary>", "role_description": "<2-4 sentences, see below>", "model": {"provider": "ollama", "name": "<a real model name>"}}
 ]
 
 Rules:
 - Every "new" entry's model.provider must be one of: ollama, anthropic, openai, openrouter, groq, gemini, xai. Prefer "ollama" with a locally-available model unless the requirement clearly calls for a specific hosted model.
 - Every "library" entry's agent_id MUST be one of the ids listed below. Never invent one.
 - Propose between 1 and 8 agents, covering distinct, non-redundant professional perspectives relevant to the requirement and the survey's criteria.
+- A role_description names concrete work: what this person decides or signs, on what kind of project, what they are blamed for \
+when it goes wrong, and what they tend to distrust. No praise ("highly experienced", "renowned"), no invented employer or award.
+- Pick people who would disagree with each other on the survey's questions because their work differs, and include at least one \
+who has to live with the consequences and not only advise on them.
 - Do not propose two "new" agents with the same agent_id, and do not propose a "new" agent whose agent_id collides with an existing library agent_id.
 """
 
@@ -49,8 +53,10 @@ def _build_user_prompt(requirement: str, survey_context: Dict[str, Any], library
     return (
         f"Survey: {survey_context.get('title', '(untitled)')}\n"
         f"Survey description: {survey_context.get('description') or '(none given)'}\n"
-        f"Criteria being weighed: {', '.join(criteria) if criteria else '(none given)'}\n\n"
-        f"Available library agents:\n{lib_lines}\n\n"
+        + (f"Criteria being weighed: {', '.join(criteria)}\n\n" if criteria else "")
+        + (("Questions the panel will answer:\n" + "\n".join(f"- {q}" for q in survey_context["questions"][:40]) + "\n\n")
+           if survey_context.get("questions") else "")
+        + f"Available library agents:\n{lib_lines}\n\n"
         f"User's requirement:\n{requirement}\n"
     )
 

@@ -9,7 +9,7 @@ import shutil
 import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
 import yaml
 from fastapi import APIRouter, File, HTTPException, UploadFile
@@ -19,9 +19,9 @@ from pydantic import BaseModel
 from .. import runs
 from ..analytics import compute_analytics
 from ..paths import SURVEYS_ROOT, survey_dir
-from ..parsing.document_parser import parse_docx, parse_pdf
-from ..parsing.lss_parser import parse_lss
-from ..parsing.markdown_parser import parse_markdown
+
+from symphysis.intake import MAX_BYTES, IntakeError, read_survey  # noqa: E402 - `paths` puts src/ on the path
+from symphysis.questionnaire import QuestionnaireError, normalise  # noqa: E402
 
 router = APIRouter(prefix="/api/surveys", tags=["surveys"])
 
@@ -51,7 +51,8 @@ class CreateSurveyIn(BaseModel):
     title: str
     description: str = ""
     instrument: str = "bwm"
-    criteria: List[CriterionIn]
+    criteria: List[CriterionIn] = []
+    questionnaire: Optional[Dict[str, Any]] = None
     headline_alpha: float = 0.6
     alpha_sweep: List[float] = [0, 0.2, 0.4, 0.5, 0.6, 0.8, 1.0]
 
@@ -98,27 +99,34 @@ def get_survey(survey_id: str) -> Dict[str, Any]:
 
 @router.post("/parse")
 async def parse_document(file: UploadFile = File(...)) -> Dict[str, Any]:
-    data = await file.read()
-    name = (file.filename or "").lower()
+    """Reads the document; nothing is saved. The person checks the questions
+    and sends them to POST /api/surveys."""
+    data = await file.read(MAX_BYTES + 1)
+    try:
+        return read_survey(file.filename or "", data)
+    except IntakeError as exc:
+        raise HTTPException(400, str(exc)) from exc
 
-    if name.endswith(".md") or name.endswith(".markdown"):
-        parsed = parse_markdown(data.decode("utf-8", errors="replace"))
-    elif name.endswith(".lss") or name.endswith(".xml"):
-        parsed = parse_lss(data)
-    elif name.endswith(".pdf"):
-        parsed = parse_pdf(data)
-    elif name.endswith(".docx"):
-        parsed = parse_docx(data)
-    else:
-        raise HTTPException(400, f"Unsupported file type: {file.filename}. Use .md, .lss, .pdf, or .docx.")
 
-    return {
-        "id": parsed.id,
-        "title": parsed.title,
-        "instrument": parsed.instrument,
-        "candidates": [{"code": c.code, "label": c.label} for c in parsed.candidates],
-        "warnings": parsed.warnings,
-    }
+class ReadWithModelIn(BaseModel):
+    text: str
+    provider: str = "ollama"
+    model: str
+
+
+@router.post("/parse-with-model")
+def parse_with_model(body: ReadWithModelIn) -> Dict[str, Any]:
+    """For documents whose layout defeats the ordinary reader. The model may
+    only mark questions that occur word for word in the text."""
+    from symphysis.intake.assisted import read_with_model
+    from symphysis.providers import ProviderError, get_provider
+
+    try:
+        return read_with_model(body.text, get_provider(body.provider), body.model)
+    except IntakeError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except ProviderError as exc:
+        raise HTTPException(502, str(exc)) from exc
 
 
 class ProposeConceptIn(BaseModel):
@@ -149,8 +157,15 @@ def create_survey(body: CreateSurveyIn) -> Dict[str, Any]:
     d = survey_dir(survey_id)
     if (d / "survey.yaml").exists():
         raise HTTPException(409, f"Survey '{survey_id}' already exists.")
-    if not body.criteria:
+    if body.instrument == "questionnaire":
+        params = {"questionnaire": _checked(body.questionnaire)}
+    elif body.instrument not in ("bwm", "ahp"):
+        raise HTTPException(400, f"Surveys of type '{body.instrument}' are set up in survey.yaml, not here.")
+    elif not body.criteria:
         raise HTTPException(400, "At least one criterion is required.")
+
+    else:
+        params = {"dimensions": [c.code for c in body.criteria], "dimension_labels": {c.code: c.label for c in body.criteria}}
 
     (d / "agents").mkdir(parents=True, exist_ok=True)
     survey_yaml = {
@@ -158,17 +173,36 @@ def create_survey(body: CreateSurveyIn) -> Dict[str, Any]:
         "title": body.title,
         "description": body.description,
         "instrument": body.instrument,
-        "instrument_params": {
-            "dimensions": [c.code for c in body.criteria],
-            "dimension_labels": {c.code: c.label for c in body.criteria},
-        },
+        "instrument_params": params,
         "weighting": {
             "headline_alpha": body.headline_alpha,
             "alpha_sweep": body.alpha_sweep,
         },
         "created_at": datetime.now(timezone.utc).isoformat(),
     }
-    (d / "survey.yaml").write_text(yaml.dump(survey_yaml, sort_keys=False), encoding="utf-8")
+    (d / "survey.yaml").write_text(yaml.dump(survey_yaml, sort_keys=False, allow_unicode=True), encoding="utf-8")
+    return get_survey(survey_id)
+
+
+def _checked(questionnaire: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+    try:
+        return normalise(questionnaire or {})
+    except (QuestionnaireError, TypeError, ValueError, AttributeError) as exc:
+        raise HTTPException(422, "\n".join(getattr(exc, "problems", [f"The questionnaire cannot be read: {exc}"]))) from exc
+
+
+@router.put("/{survey_id}/questionnaire")
+def set_questionnaire(survey_id: str, body: Dict[str, Any]) -> Dict[str, Any]:
+    """Replaces the questions. Refused once answers exist, because they were
+    given to the old wording."""
+    d = _existing_survey_dir(survey_id)
+    data = yaml.safe_load((d / "survey.yaml").read_text(encoding="utf-8")) or {}
+    if data.get("instrument") != "questionnaire":
+        raise HTTPException(409, "This survey does not use a questionnaire.")
+    if runs.get_status(survey_id)["status"] == "running" or any(d.glob("agents/*/result.json")):
+        raise HTTPException(409, "Agents have already answered these questions. Make a new survey for a new wording.")
+    data["instrument_params"] = {"questionnaire": _checked(body)}
+    (d / "survey.yaml").write_text(yaml.dump(data, sort_keys=False, allow_unicode=True), encoding="utf-8")
     return get_survey(survey_id)
 
 
@@ -192,6 +226,8 @@ def rename_survey(survey_id: str, body: RenameSurveyIn) -> Dict[str, Any]:
 @router.delete("/{survey_id}")
 def delete_survey(survey_id: str) -> Dict[str, str]:
     d = _existing_survey_dir(survey_id)
+    if runs.get_status(survey_id)["status"] == "running":
+        raise HTTPException(409, "This survey is running. Stop it first.")
     shutil.rmtree(d)
     return {"status": "deleted"}
 
@@ -230,16 +266,35 @@ def preflight_survey(survey_id: str) -> Dict[str, Any]:
 
 
 @router.post("/{survey_id}/run")
-def run_survey_endpoint(survey_id: str) -> Dict[str, Any]:
+def run_survey_endpoint(survey_id: str, resume: bool = False) -> Dict[str, Any]:
     d = _existing_survey_dir(survey_id)
     agents_dir = d / "agents"
     if not list(agents_dir.glob("*.json")):
         raise HTTPException(400, "This survey has no agents yet. Add at least one before running.")
     try:
-        runs.start_run(survey_id, d)
+        runs.start_run(survey_id, d, resume=resume)
     except RuntimeError as exc:
         raise HTTPException(409, str(exc)) from exc
     return runs.get_status(survey_id)
+
+
+@router.post("/{survey_id}/stop")
+def stop_survey(survey_id: str) -> Dict[str, Any]:
+    """The run ends after the model calls now in progress. Finished agents
+    are kept, and a run with resume=true continues from there."""
+    _existing_survey_dir(survey_id)
+    runs.stop_run(survey_id)
+    return runs.get_status(survey_id)
+
+
+@router.get("/{survey_id}/responses.csv")
+def get_responses_csv(survey_id: str):
+    from fastapi.responses import FileResponse
+
+    path = _existing_survey_dir(survey_id) / "report" / "responses.csv"
+    if not path.exists():
+        raise HTTPException(404, "No answers yet; run the survey first.")
+    return FileResponse(path, media_type="text/csv", filename=f"{survey_id}-responses.csv")
 
 
 @router.get("/{survey_id}/run-status")
