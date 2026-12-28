@@ -693,7 +693,8 @@ real seven-level TrustRouter structure.
 
 This is a working core plus a web UI MVP, not the full long-term spec.
 Deferred to follow-up work: a resolvable `did:web` variant (current DIDs
-are `did:key`, self-certifying but not resolvable via HTTP; it needs a domain), a full
+are `did:key`, self-certifying but not resolvable via HTTP; it needs a
+public HTTPS address), a full
 Cedar/OPA-style policy evaluator for `permissions` (currently a direct
 glob/allowlist check, not a general policy engine), a New Survey form
 that can author a `hierarchical_bwm` level tree (not just a flat

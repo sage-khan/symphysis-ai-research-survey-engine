@@ -6,6 +6,17 @@ don't need re-litigating in a future session.
 
 ---
 
+## 2026-12-28 (later): Which domain for `did:web`
+
+Asked: only `veritas.ugr.es` is available; check the infrastructure notes and the server.
+Found: the name suits `did:web` and is in public DNS, but HTTP and HTTPS from outside the university network fail, and the
+server has nothing on port 443 except on the private network. The university opens a web server to the outside only after it
+is registered; then come the firewall rule and the certificate. No record that the registration was filed.
+Done: `docs/TODO.md` F6 and README updated. No code, nothing changed on the server.
+Open: whether the registration was filed. Until then agents keep `did:key`.
+
+---
+
 ## 2026-12-28: Large upgrade (questionnaires, expert runtime, identity, web interface)
 
 Asked: use the awesome-design-md skill, recheck the UI, read the enhancement plans, review the software, research similar
