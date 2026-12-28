@@ -235,12 +235,12 @@ symphysis-ai-research-survey-engine/
 
 | File | Purpose |
 |---|---|
-| `cli.py` | The `symphysis` Typer CLI: `new`, `import` (survey document to survey folder), `add-agent`, `run` (`--resume`), `report`, `fix-survey`, `verify`, `sign`, `rotate-key`. |
+| `cli.py` | The `symphysis` Typer CLI: `new`, `import` (survey document to survey folder), `add-agent`, `run` (`--resume`), `report`, `fix-survey`, `verify`, `sign`, `rotate-key`, `publish-did`. |
 | `config.py` | Loads and validates `survey.yaml` into a `SurveyConfig` (instrument, dimensions, weighting, discovered agent cards, optional escalation/pipeline settings). |
 | `survey_checks.py` | `fix_survey()`: static validation of a survey's configuration (schema, hierarchical_bwm level-graph integrity, dangling RAG/role-pack/prompt-template references) without running anything. Backs the CLI's `fix-survey` subcommand. |
 | `preflight.py` | `check_survey_providers()`: whether every provider a survey's agents actually use is reachable right now (Ollama with models pulled, hosted-provider API keys set). Single source of truth reused by `cli.py`'s `run` (checked first, before any agent runs) and `web/backend/routers/surveys.py`'s `GET /{id}/preflight`. |
 | `agent_card.py` | The portable Agent Card: one JSON file that fully defines a spawnable agent (model, RAG, sampling, permissions, guardrails, did, role_pack, rulefile). `new_card()` / `load_card()`. |
-| `identity/` | `did.py` (`did:key`, Ed25519), `keystore.py` (private keys outside the card), `card_signature.py` (signed cards), `attestation.py` (signed answers, `verify`), `credentials.py` (Verifiable Credentials). |
+| `identity/` | `did.py` (`did:key`, Ed25519), `keystore.py` (private keys outside the card), `card_signature.py` (signed cards), `attestation.py` (signed answers, `verify`), `did_web.py` (public keys at a web address), `credentials.py` (Verifiable Credentials). |
 | `questionnaire.py` | The questionnaire model: question types, conditions, checking of a questionnaire and of each answer. |
 | `intake/` | Reads survey documents: `limesurvey.py` (`.lss`), `text.py` (Markdown, text, and the text of PDF and Word files), `assisted.py` (a model marks the questions, and only text found word for word in the document is kept). |
 | `runtime/` | How one repeat is carried out: `expert.py` (see "The expert runtime"), `openmanus.py` (isolated process), `ollama.py`. |
@@ -551,6 +551,16 @@ since the limit could not be kept.
   (`attestation.json`). `symphysis verify <survey>` checks all of it and exits
   non-zero if anything was changed.
 - `symphysis rotate-key <card>` replaces a key; the old key signs the new DID.
+- `symphysis publish-did <card> --url <https address>` also gives an agent a
+  `did:web`: it writes `site/agents/<id>/did.json`, holding only the id and the
+  public key, and names it in the card. Do this before the agent runs. In this
+  repository a push that changes `site/` puts it on GitHub Pages
+  (`.github/workflows/pages.yml`). Elsewhere, serve the folder at that address.
+  `symphysis verify` then looks the file up online (`--offline` skips it) and
+  fails if it names another key; an address that cannot be reached is reported
+  but is no failure. Publish again after `rotate-key`. The `did:key` stays the
+  one that signs. Renaming the repository, the account or the domain breaks
+  every `did:web` made with it.
 - Older cards with a DID made from a seed still load and are shown as "Public
   seed": reproducible, but anyone who knows the seed can sign as that agent.
 - A signature shows that the holder of the key issued these files. It does not
@@ -692,9 +702,7 @@ real seven-level TrustRouter structure.
 ## Status / what's deferred
 
 This is a working core plus a web UI MVP, not the full long-term spec.
-Deferred to follow-up work: a resolvable `did:web` variant (current DIDs
-are `did:key`, self-certifying but not resolvable via HTTP; it needs a
-public HTTPS address), a full
+Deferred to follow-up work: a full
 Cedar/OPA-style policy evaluator for `permissions` (currently a direct
 glob/allowlist check, not a general policy engine), a New Survey form
 that can author a `hierarchical_bwm` level tree (not just a flat

@@ -72,9 +72,8 @@ the items are in `docs/planning/upgrade-review-2026-12-28.md`.
 - [x] F3 Each agent signs its own answers (hash of samples, prompt and model). This is Phase A of the provenance plan.
 - [x] F4 `symphysis verify` and key rotation, and the same checks in the UI.
 - [x] F5 Old seed-based cards still load, shown as "reproducible, not secret".
-- [!] F6 `did:web`: the domain would be `veritas.ugr.es` (identities of the form `did:web:veritas.ugr.es:agents:<name>`). It
-  is in public DNS but closed from outside the university network (checked 2026-12-28), so it first needs the web server
-  registration, port 443 opened, and a certificate. Not needed for `did:key`, which stays the default.
+- [x] F6 `did:web`: `symphysis publish-did` and an online check in `symphysis verify`, served from `site/` by GitHub Pages
+  (Dan, 2026-12-28; `veritas.ugr.es` is closed from outside the university). Not shown in the web interface yet.
 
 ### G. UI/UX
 - [x] G1 `DESIGN.md` at the root.

@@ -118,6 +118,7 @@ class DidSpec:
     deterministic: bool
     seed_derivation: Optional[str] = None  # human-readable description of how the seed was formed, if deterministic
     rotation: Optional[Dict[str, Any]] = None  # credential in which the previous key names this one, after a key change
+    web: Optional[str] = None  # did:web where the public key is published, see identity/did_web.py
 
 
 @dataclass
@@ -196,7 +197,7 @@ class AgentCard:
             "permissions": vars(self.permissions),
             "guardrails": vars(self.guardrails),
             "harness": vars(self.harness),
-            "did": vars(self.did),
+            "did": {k: v for k, v in vars(self.did).items() if k != "web" or v},
             "environment": vars(self.environment),
             **({"signatures": self.signatures} if self.signatures else {}),
         }
@@ -352,7 +353,8 @@ def rotate_key(card: AgentCard) -> AgentCard:
     new = AgentIdentity.generate_random(card.agent_id)
     keystore.save(new)
     card.did = DidSpec(method="did:key", id=new.did, public_key_multibase=new.public_key_multibase, deterministic=False,
-                       rotation=old.issue_credential("KeyRotation", {"previousDid": old.did, "newDid": new.did}))
+                       rotation=old.issue_credential("KeyRotation", {"previousDid": old.did, "newDid": new.did}),
+                       web=card.did.web)
     return card
 
 

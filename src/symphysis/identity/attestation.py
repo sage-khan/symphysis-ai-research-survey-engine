@@ -69,7 +69,7 @@ def verify_agent(card_path: Path) -> Dict[str, Any]:
                 if said.get("cardSha256") != card_hash(card):
                     problems.append("The card is not the one these answers were made with.")
             answers = "valid" if not [p for p in problems if "card was changed" not in p] else "changed"
-    return {"agent_id": card["agent_id"], "did": card["did"]["id"], "card": status, "answers": answers,
+    return {"agent_id": card["agent_id"], "did": card["did"]["id"], "web": card["did"].get("web"), "card": status, "answers": answers,
             "key": "published seed" if card["did"].get("seed_derivation") else "private", "problems": problems}
 
 

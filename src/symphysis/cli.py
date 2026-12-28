@@ -27,6 +27,7 @@ import yaml
 
 from .agent_card import RUNTIME_BACKENDS, AgentCardError, GuardrailsSpec, ModelSpec, PermissionsSpec, RagSpec, SamplingSpec, load_card, new_card, rotate_key, signer_for
 from .config import ConfigError, SurveyConfig, load_survey_config
+from .identity import did_web
 from .identity.attestation import verify_survey
 from .intake import IntakeError, read_survey
 from .questionnaire import QuestionnaireError, normalise
@@ -362,15 +363,25 @@ def import_survey(
 
 
 @app.command()
-def verify(survey_dir: Annotated[Path, typer.Argument(help="Path to the survey project folder.")]) -> None:
+def verify(
+    survey_dir: Annotated[Path, typer.Argument(help="Path to the survey project folder.")],
+    offline: Annotated[bool, typer.Option("--offline", help="Do not look up published identities (did:web) online.")] = False,
+) -> None:
     """Check who signed each card and each set of answers, and whether
-    anything was changed since. Exits non-zero if something was."""
+    anything was changed since. Exits non-zero if something was, or if a
+    published identity names a different key."""
     rows = verify_survey(survey_dir.resolve())
     if not rows:
         _err(f"No agents found in {survey_dir}")
         raise typer.Exit(code=1)
     for r in rows:
         typer.secho(f"  {r['agent_id']}: card {r['card']}, answers {r['answers']}, key {r['key']}", fg=typer.colors.RED if r["problems"] else None)
+        if r["web"] and not offline:
+            state, why = did_web.check(r["web"], r["did"])
+            if state == "mismatch":
+                r["problems"].append(f"Published identity: {why}.")
+            else:
+                typer.echo(f"      {r['web']}: {state}" + (f", {why}" if why else ""))
         for p in r["problems"]:
             _err(f"      {p}")
     if any(r["problems"] for r in rows):
@@ -400,6 +411,38 @@ def rotate_key_cmd(card_path: Annotated[Path, typer.Argument(help="The agent car
         raise typer.Exit(code=1)
     card.write(card_path)
     typer.echo(f"{card.agent_id} is now {card.did.id}")
+    if card.did.web:
+        typer.echo(f"{card.did.web} still names the old key. Run publish-did again.")
+
+
+@app.command("publish-did")
+def publish_did(
+    card_path: Annotated[Path, typer.Argument(exists=True, dir_okay=False, help="The agent card to publish an identity for.")],
+    url: Annotated[str, typer.Option("--url", help="Public https address where the site folder is served.")],
+    site: Annotated[Path, typer.Option("--site", help="Folder that is served there.")] = Path("site"),
+) -> None:
+    """Write an agent's public identity file (did:web) into a site folder and
+    name it in the card. Only the agent id and its public key are written.
+    Nothing is online until you upload the folder."""
+    card = _load_card_or_exit(card_path)
+    problem = None
+    if card.did.seed_derivation:
+        problem = "This agent's key comes from a published seed, so anyone could sign as it. Run rotate-key first."
+    elif signer_for(card) is None:
+        problem = f"The key of {card.agent_id} is not on this machine."
+    try:
+        did = did_web.did_web(url, card.agent_id)
+        if card.did.web != did and (card_path.parent / card.agent_id / "result.json").exists():
+            problem = problem or "This agent has answers signed with its present card. Publish an agent before it runs."
+        if problem:
+            raise did_web.DidWebError(problem)
+        path = did_web.write(site, did, card.did.id, card.did.public_key_multibase, replace=card.did.web == did)
+    except (did_web.DidWebError, ValueError) as exc:
+        _err(str(exc))
+        raise typer.Exit(code=1)
+    card.did.web = did
+    card.write(card_path)
+    typer.echo(f"{did}\nWritten to {path}. It has to be served at {did_web.did_url(did)}")
 
 
 def _load_card_or_exit(path: Path):

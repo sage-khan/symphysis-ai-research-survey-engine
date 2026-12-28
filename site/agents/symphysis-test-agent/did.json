@@ -1,0 +1,21 @@
+{
+  "@context": [
+    "https://www.w3.org/ns/did/v1",
+    "https://w3id.org/security/multikey/v1"
+  ],
+  "id": "did:web:sage-khan.github.io:symphysis-ai-research-survey-engine:agents:symphysis-test-agent",
+  "alsoKnownAs": [
+    "did:key:z6MkeVTSp3yMz97QMhvaMiMPMY3omomfaNofqfNhd9z21oSp"
+  ],
+  "verificationMethod": [
+    {
+      "id": "did:web:sage-khan.github.io:symphysis-ai-research-survey-engine:agents:symphysis-test-agent#z6MkeVTSp3yMz97QMhvaMiMPMY3omomfaNofqfNhd9z21oSp",
+      "type": "Multikey",
+      "controller": "did:web:sage-khan.github.io:symphysis-ai-research-survey-engine:agents:symphysis-test-agent",
+      "publicKeyMultibase": "z6MkeVTSp3yMz97QMhvaMiMPMY3omomfaNofqfNhd9z21oSp"
+    }
+  ],
+  "assertionMethod": [
+    "did:web:sage-khan.github.io:symphysis-ai-research-survey-engine:agents:symphysis-test-agent#z6MkeVTSp3yMz97QMhvaMiMPMY3omomfaNofqfNhd9z21oSp"
+  ]
+}

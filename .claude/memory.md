@@ -14,5 +14,6 @@ is the short list of things a fresh session needs to already know are true.
 - **Private keys live in `~/.symphysis/keys`, never in a card or in git (2026-12-28).** Losing the folder means the cards can no longer be signed. A card edited by hand must be signed again (`symphysis sign`), or the run refuses it.
 - **Raise `PROMPT_VERSION` in `instruments/questionnaire.py` with every prompt change (2026-12-28).** It is stored in each result and decides whether Continue may reuse answers. Prompts of the direct path stay as they are, so earlier studies reproduce.
 - **`docs/TODO.md` is the work list; `.claude/tasks.md` keeps only the pipeline-stage queue.**
-- **`did:web` (2026-12-28):** the only domain is `veritas.ugr.es`, closed from outside the university until it is registered as a
-  web server and gets port 443 and a certificate. `did:key` stays the default until then.
+- **`did:web` lives on GitHub Pages (decided 2026-12-28),** from the `site/` folder of this repository. Never rename the
+  repository or the GitHub account without moving the identities. Publish an agent before it runs. `veritas.ugr.es` was ruled
+  out: closed from outside the university until it is registered there.

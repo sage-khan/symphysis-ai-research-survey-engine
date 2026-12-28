@@ -6,6 +6,16 @@ don't need re-litigating in a future session.
 
 ---
 
+## 2026-12-28 (evening): did:web through GitHub Pages
+
+Asked: another way to get `did:web` going without the university; then build it with GitHub Pages and publish a test agent.
+Done: `identity/did_web.py`, `symphysis publish-did`, online check in `verify`, `pages.yml`, tests, docs. Published
+`did:web:sage-khan.github.io:symphysis-ai-research-survey-engine:agents:symphysis-test-agent`. Its card is on the laptop in
+`~/.symphysis/did-web-test`, its key in the key store.
+Open: showing the web identity in the interface, if wanted.
+
+---
+
 ## 2026-12-28 (later): Which domain for `did:web`
 
 Asked: only `veritas.ugr.es` is available; check the infrastructure notes and the server.

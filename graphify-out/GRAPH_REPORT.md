@@ -1,16 +1,16 @@
 # Graph Report - symphysis-ai-research-survey-engine  (2026-12-28)
 
 ## Corpus Check
-- 289 files · ~517,363 words
+- 292 files · ~519,148 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 2994 nodes · 5694 edges · 227 communities (189 shown, 30 thin omitted)
-- Extraction: 93% EXTRACTED · 7% INFERRED · 0% AMBIGUOUS · INFERRED: 421 edges (avg confidence: 0.95)
+- 3030 nodes · 5776 edges · 239 communities (201 shown, 30 thin omitted)
+- Extraction: 93% EXTRACTED · 7% INFERRED · 0% AMBIGUOUS · INFERRED: 422 edges (avg confidence: 0.95)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `6441dd72`
+- Built from commit: `63cc00fb`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -34,23 +34,23 @@
 - agents.py
 - get_status
 - dependencies
-- Any
-- Budget
+- instruments/questionnaire.py
+- budget.py
 - did.py
-- agent_card.py
+- new_card
 - questionnaire_report.py
-- get_provider
+- test_agent_resolve_provider.py
 - proposer.py
 - cli.py
-- .spawn
+- openmanus.py
 - knowledge_bases.py
 - surveys.py
 - app_config.py
 - load_survey_config
 - test_runtime_openmanus.py
-- run_trustrouter_agent_panel_dec2026.py
+- agent_card.py
 - attestation.py
-- QuestionnaireError
+- AHPInstrument
 - normalise
 - load_card
 - AgentForm.jsx
@@ -58,22 +58,22 @@
 - HierarchicalBWMInstrument
 - test_web_search.py
 - main.py
-- read_text
+- did_web.py
 - App.jsx
 - Agent
-- declare_child
-- _solve_and_write_report
+- spawn.py
+- orchestrator.py
 - parse_survey_proposal
-- regenerate_report
+- _write_manual_card
 - retriever.py
 - Changelog
 - lineage.py
 - _add_manual_agent
-- AHPInstrument
+- solve_ahp
 - policy/authorization.py
 - tests/test_cli.py
-- test_spawn.py
-- keystore.py
+- .generate_deterministic
+- BWMInstrument
 - _safe_id
 - Symphysis: AI Research Survey Engine
 - SetupReviewInstrument
@@ -88,16 +88,28 @@
 - test_spawn_and_stream_events_against_isolated_venv
 - _openmanus_driver.py
 - symphysis
+- test_pipeline.py
+- test_did_web.py
+- escalated_level_ids
+- providers/base.py
 - ui.jsx
 - test_agent_tools.py
+- SurveyStorage
 - InstrumentResult
-- Event
+- AgentCard
 - tests/test_model_catalog.py
 - tests/test_preflight.py
 - enhancements-experimentationsystem.md
+- ProviderError
+- pipeline.py
+- bwm_delphi.py
 - compute_analytics
+- role_packs/__init__.py
 - knowledge.py
-- src/symphysis/solvers/bwm_bayesian.py
+- _inputs_key
+- OllamaProvider
+- bwm_bayesian.py
+- LLMProvider
 - tests/test_integrity.py
 - render_methodology_section
 - tests/test_web_integrity.py
@@ -112,7 +124,7 @@
 - tests/test_web_survey_proposer.py
 - intake/__init__.py
 - Enhancement Opportunities: symphysis-ai-research-survey-engine
-- SurveyStorage
+- logger.py
 - draw.io Diagram Handling (split from `diagram-draw-io.md`)
 - build_trustrouter_agent_panel_dec2026.py
 - ideacheck.md
@@ -123,11 +135,11 @@
 - Governance layer + pluggable runtime backends: architecture plan
 - Governance layer + pluggable runtime backends: architecture plan
 - File Writing
-- Any
-- BWMInstrument
+- expert.py
+- test_agent_panel_dec2026_features.py
 - GitOps Rules for Symphysis
 - NewSurveyPage.jsx
-- SurveyConfig
+- preflight.py
 - Project Structure Detail (detail of `software-directory-structure-guide.md`)
 - Survey rules: TrustRouter Manual Relay Panel (Gemini 2.5 Flash (extended thinking on)) -- Level L1 (Top-level TrustRouter factors)
 - Symphysis upgrade, requests of 2026-12-28 (Dan)
@@ -149,7 +161,7 @@
 - Survey rules: TrustRouter Manual Relay Panel (Gemini 2.5 Flash (extended thinking on)) -- Level L1 (Top-level TrustRouter factors)
 - 46. My recommended development order
 - Survey rules: TrustRouter Manual Relay Panel (Gemini 2.5 Flash (extended thinking on)) -- Level L1 (Top-level TrustRouter factors)
-- test_capability.py
+- capability.py
 - QuestionnaireResults.jsx
 - CLAUDE.md — Symphysis
 - Symphysis (AI Research Survey Engine): Project Details
@@ -180,7 +192,7 @@
 - Symphysis architecture diagrams
 - Getting started
 - 20. I would explicitly separate “thinking” from “decision rationale”
-- orchestrator.py
+- agent.py
 - Data quality and polyglot persistence
 - Structural health monitoring and trustworthy digital twins
 - Captions: Short and Smart, the Text Explains
@@ -237,76 +249,76 @@
 
 ## God Nodes (most connected - your core abstractions)
 1. `SurveyStorage` - 68 edges
-2. `new_card()` - 55 edges
-3. `Changelog` - 54 edges
-4. `ModelSpec` - 49 edges
+2. `new_card()` - 56 edges
+3. `Changelog` - 55 edges
+4. `ModelSpec` - 50 edges
 5. `run_survey()` - 48 edges
 6. `ProviderResponse` - 47 edges
-7. `load_card()` - 42 edges
+7. `load_card()` - 45 edges
 8. `Enhancement Opportunities: symphysis-ai-research-survey-engine` - 41 edges
 9. `Agent` - 38 edges
 10. `PermissionsSpec` - 37 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `test_choice_grid_parse_valid_and_errors()` --uses--> `ChoiceGridInstrument`  [INFERRED]
-  tests/test_agent_panel_dec2026_features.py → src/symphysis/instruments/choice_grid.py
-- `test_choice_grid_prompt_lists_every_item_and_option()` --uses--> `ChoiceGridInstrument`  [INFERRED]
-  tests/test_agent_panel_dec2026_features.py → src/symphysis/instruments/choice_grid.py
-- `build_card()` --uses--> `GuardrailsSpec`  [INFERRED]
-  scripts/build_trustrouter_agent_panel_dec2026.py → src/symphysis/agent_card.py
-- `build_card()` --uses--> `ModelSpec`  [INFERRED]
-  scripts/build_trustrouter_agent_panel_dec2026.py → src/symphysis/agent_card.py
-- `build_card()` --uses--> `PermissionsSpec`  [INFERRED]
-  scripts/build_trustrouter_agent_panel_dec2026.py → src/symphysis/agent_card.py
+- `test_consistency_check_is_opt_in_and_catches_mismatch()` --uses--> `BWMInstrument`  [INFERRED]
+  tests/test_agent_panel_dec2026_features.py → src/symphysis/instruments/bwm.py
+- `test_consistency_requires_best_to_worst_largest()` --uses--> `BWMInstrument`  [INFERRED]
+  tests/test_agent_panel_dec2026_features.py → src/symphysis/instruments/bwm.py
+- `test_descriptions_reach_the_prompt()` --uses--> `BWMInstrument`  [INFERRED]
+  tests/test_agent_panel_dec2026_features.py → src/symphysis/instruments/bwm.py
+- `test_prose_with_braces_before_answer()` --uses--> `BWMInstrument`  [INFERRED]
+  tests/test_agent_panel_dec2026_features.py → src/symphysis/instruments/bwm.py
+- `test_unclosed_leading_think()` --uses--> `BWMInstrument`  [INFERRED]
+  tests/test_agent_panel_dec2026_features.py → src/symphysis/instruments/bwm.py
 
 ## Import Cycles
 - None detected.
 
-## Communities (227 total, 30 thin omitted)
+## Communities (239 total, 30 thin omitted)
 
 ### Community 0 - "fix_survey"
-Cohesion: 0.14
-Nodes (24): get_role_pack_text(), list_role_packs(), _parse(), Path, Standard role knowledge packs: short, curated professional-domain primers that…, Every available pack, discovered from the filesystem: never a hardcoded list,…, The pack's body content (title/summary header stripped), or None if pack_id is…, RolePackInfo (+16 more)
+Cohesion: 0.28
+Nodes (14): _check_hierarchical_levels(), fix_survey(), Any, Path, Every problem found, as a plain human-readable string; an empty list means the…, Path, test_fix_survey_reports_a_dangling_rag_corpus_path(), test_fix_survey_reports_a_missing_system_prompt_template() (+6 more)
 
 ### Community 1 - "library.py"
 Cohesion: 0.20
 Nodes (20): _agent_card_module(), AgentIn, build_card(), An AgentCard from a form. On an edit, a field the form did not send keeps the…, assign_to_survey(), create_library_agent(), delete_library_agent(), get_library_agent() (+12 more)
 
 ### Community 2 - "ProviderResponse"
-Cohesion: 0.09
-Nodes (39): BudgetExceeded, A limit on the agent's card was reached; not a model failure., AnthropicProvider, Any, Anthropic Claude provider. Requires ANTHROPIC_API_KEY in the environment., Newer Claude models refuse temperature and top_p, and older ones have no schema…, Tool results are user turns here, and all results of one assistant turn have to…, _turns() (+31 more)
+Cohesion: 0.17
+Nodes (20): ProviderResponse, This model cannot call tools; the caller continues without them., ToolsUnsupported, get_provider(), _lazy_registry(), Provider registry: maps a config's `provider:` string to an implementation., Return a cached provider instance for `name` (config's provider: key)., Drop a cached provider instance so the next get_provider(name) call re-reads… (+12 more)
 
 ### Community 3 - "AgentIdentity"
-Cohesion: 0.15
-Nodes (18): verify_credential(), AgentIdentity, Delegates to `identity/credentials.py::issue_credential`. Kept as a method…, Reproducible identity: same agent_id + seed always yields the same DID. This is…, Non-reproducible identity: use when impersonation resistance matters more than…, _pipeline_root_identity(), Path, Deterministic per survey, never itself declared as a spawn or run: this… (+10 more)
+Cohesion: 0.16
+Nodes (14): AgentIdentity, Delegates to `identity/credentials.py::issue_credential`. Kept as a method…, Non-reproducible identity: use when impersonation resistance matters more than…, _dir(), load(), _path(), Path, Private keys of agents created on this machine. One file per DID, readable by… (+6 more)
 
 ### Community 4 - "card_status"
-Cohesion: 0.21
-Nodes (17): _b64(), canonical(), card_status(), _json(), Any, Signatures on Agent Cards. Built the way the Agent2Agent protocol signs its…, valid', 'unsigned' or 'changed'. Only the card's own DID counts: a signature by…, sign_card() (+9 more)
+Cohesion: 0.22
+Nodes (18): _b64(), canonical(), card_status(), _json(), Any, Signatures on Agent Cards. Built the way the Agent2Agent protocol signs its…, valid', 'unsigned' or 'changed'. Only the card's own DID counts: a signature by…, sign_card() (+10 more)
 
 ### Community 5 - "RunHandle"
-Cohesion: 0.20
-Nodes (11): What a backend is asked to do for one agent turn: the same inputs Agent.run()…, Opaque handle a backend returns from spawn(); passed back into…, Start (or prepare) a run for the given task. Must not block for the full…, RunHandle, TaskSpec, DirectCompletionBackend, DirectCompletionHandle, The trivial/default RuntimeBackend: a single completion call. Per the plan… (+3 more)
+Cohesion: 0.17
+Nodes (15): Event, The RuntimeBackend protocol every execution backend implements. Per…, What a backend is asked to do for one agent turn: the same inputs Agent.run()…, Opaque handle a backend returns from spawn(); passed back into…, One event in a run's execution trace, shaped to be written straight into…, RunHandle, TaskSpec, DirectCompletionBackend (+7 more)
 
 ### Community 6 - "parse_with_model"
 Cohesion: 0.13
 Nodes (17): CreateSurveyIn, CriterionIn, _editable(), parse_document(), parse_with_model(), propose_concept(), ProposeConceptIn, BaseModel (+9 more)
 
 ### Community 7 - "ToolProxyServer"
-Cohesion: 0.15
-Nodes (15): Local-only HTTP bridge letting an isolated-subprocess runtime backend…, ToolProxyServer, ToolSpec, skipif, test_survey_panel_flow_accepts_a_corrected_level_and_falls_back_on_a_never_accepted_one(), _card(), Path, skipif (+7 more)
+Cohesion: 0.17
+Nodes (13): Local-only HTTP bridge letting an isolated-subprocess runtime backend…, ToolProxyServer, ToolSpec, _card(), Path, skipif, Tests for tools/proxy.py's ToolProxyServer: a real HTTP server bound to…, The strongest possible test of the tool-bridge plumbing short of a live model… (+5 more)
 
 ### Community 8 - "solvers/questionnaire.py"
 Cohesion: 0.28
 Nodes (14): _choice(), _kendalls_w(), _numeric(), Any, _ranked(), Panel results for ordinary questionnaires. The unit is the agent. Repeats of…, Each agent spreads a weight of one over what it said., How often an agent repeated its own most frequent answer; None when nobody was… (+6 more)
 
 ### Community 9 - "check_capability"
-Cohesion: 0.20
+Cohesion: 0.18
 Nodes (13): check_capability(), Exception, Capability check for a single tool call. Distinct from…, A tool call was attempted without the capability it requires., Raises ToolAuthorizationError unless `capability` is in the calling agent's own…, ToolAuthorizationError, _card(), Path (+5 more)
 
 ### Community 10 - "guardrails.py"
-Cohesion: 0.10
-Nodes (21): answer_agreement(), _leaves(), Any, Anti-hallucination / structural guardrails applied to every agent call. Four…, Mean share of equal answers over all pairs of repeats. Two numbers count as…, run_with_guardrails(), LLMProvider, Any (+13 more)
+Cohesion: 0.12
+Nodes (17): answer_agreement(), _leaves(), Any, Anti-hallucination / structural guardrails applied to every agent call. Four…, Mean share of equal answers over all pairs of repeats. Two numbers count as…, run_with_guardrails(), Any, A denylist hit is a content-policy rejection, not a formatting error; it… (+9 more)
 
 ### Community 11 - "web_search.py"
 Cohesion: 0.23
@@ -325,8 +337,8 @@ Cohesion: 0.11
 Nodes (30): test_flags_hallucinated_model_not_actually_available(), test_gives_benefit_of_the_doubt_when_catalog_unreachable(), test_parses_a_mix_of_library_and_new_entries(), test_rejects_duplicate_new_agent_ids(), test_rejects_invalid_source_value(), test_rejects_library_entry_referencing_unknown_id(), test_rejects_malformed_json(), test_rejects_new_agent_id_colliding_with_library() (+22 more)
 
 ### Community 15 - "read_survey"
-Cohesion: 0.25
-Nodes (12): Any, read_survey(), _by_id(), _check_full(), test_criteria_bullets_still_work_for_best_worst_studies(), test_docx_lists_and_tables_are_read(), test_limesurvey_does_not_read_local_files(), test_limesurvey_types_options_order_and_conditions() (+4 more)
+Cohesion: 0.28
+Nodes (11): Any, read_survey(), _by_id(), _check_full(), test_criteria_bullets_still_work_for_best_worst_studies(), test_docx_lists_and_tables_are_read(), test_limesurvey_does_not_read_local_files(), test_limesurvey_types_options_order_and_conditions() (+3 more)
 
 ### Community 16 - "agents.py"
 Cohesion: 0.21
@@ -340,41 +352,41 @@ Nodes (12): delete_survey(), delete, The run ends after the model calls now in p
 Cohesion: 0.06
 Nodes (35): dompurify, @fontsource/fraunces, @fontsource/ibm-plex-mono, @fontsource/ibm-plex-sans, marked, oxlint, react, react-dom (+27 more)
 
-### Community 19 - "Any"
-Cohesion: 0.23
-Nodes (6): Any, QuestionnaireStep, One section (or part of a long one) as a task with its own check., (valid answers, problems by question id). A key "" holds problems with the…, The first section's prompt, kept for the per-agent prompt.md., _render()
+### Community 19 - "instruments/questionnaire.py"
+Cohesion: 0.12
+Nodes (17): extract_json(), Any, QuestionnaireInstrument, QuestionnaireStep, Ordinary questionnaires: the prompts, parsing and answer format. Unlike the…, One section (or part of a long one) as a task with its own check., (valid answers, problems by question id). A key "" holds problems with the…, The first section's prompt, kept for the per-agent prompt.md. (+9 more)
 
-### Community 20 - "Budget"
-Cohesion: 0.23
-Nodes (5): Budget, MeteredProvider, Any, USD per million tokens, {"input", "output"}, from Settings., Puts a Budget around any provider without changing its interface.
+### Community 20 - "budget.py"
+Cohesion: 0.17
+Nodes (8): Budget, BudgetExceeded, Any, Limits on what one agent may spend, checked before each model call. A limit…, A limit on the agent's card was reached; not a model failure., The person running the survey asked it to stop., USD per million tokens, {"input", "output"}, from Settings., RunStopped
 
 ### Community 21 - "did.py"
 Cohesion: 0.32
 Nodes (10): _canonical(), issue_credential(), W3C-shaped Verifiable Credential issuance and verification. Separated from…, _b58decode(), _b58encode(), did_key_from_public(), public_from_did_key(), Real did:key identities for agents. A self-contained, dependency-light Ed25519… (+2 more)
 
-### Community 22 - "agent_card.py"
-Cohesion: 0.11
-Nodes (43): build_level_survey(), main(), Generate the 7 per-level flat-BWM survey folders for the TrustRouter AGENTIC…, main(), Build a one-agent pilot survey proving the "bwm_two_stage" OpenManus flow…, build_level_survey(), main(), Generate the 7 per-level flat-BWM survey folders for the TrustRouter CLAUDE CLI… (+35 more)
+### Community 22 - "new_card"
+Cohesion: 0.19
+Nodes (31): build_level_survey(), main(), build_level_survey(), build_level_survey(), main(), Generate the 7 per-level flat-BWM survey folders for the TrustRouter GEMINI…, build_level_survey(), build_level_survey() (+23 more)
 
 ### Community 23 - "questionnaire_report.py"
-Cohesion: 0.36
-Nodes (11): _show(), _cell(), _pct(), Any, _question(), Questionnaire results as Markdown and CSV, and one agent's filled-in form., One row per agent, repeat and question (matrix: per row of it)., render() (+3 more)
+Cohesion: 0.30
+Nodes (13): _show(), asks_about_own_past(), A question about what the respondent did, met or is. An AI agent has no such…, _cell(), _pct(), Any, _question(), Questionnaire results as Markdown and CSV, and one agent's filled-in form. (+5 more)
 
-### Community 24 - "get_provider"
-Cohesion: 0.29
-Nodes (11): get_provider(), Return a cached provider instance for `name` (config's provider: key)., _make_agent(), Path, Tests for Agent._resolve_provider(): the seam Phase 2 (plan doc tasks 13-14)…, test_default_card_resolves_to_the_direct_provider(), test_model_provider_override_also_applies_on_openmanus_backend(), test_model_provider_override_beats_the_cards_own_provider() (+3 more)
+### Community 24 - "test_agent_resolve_provider.py"
+Cohesion: 0.36
+Nodes (9): _make_agent(), Path, Tests for Agent._resolve_provider(): the seam Phase 2 (plan doc tasks 13-14)…, test_default_card_resolves_to_the_direct_provider(), test_model_provider_override_also_applies_on_openmanus_backend(), test_model_provider_override_beats_the_cards_own_provider(), test_openmanus_card_resolves_to_an_openmanus_provider(), test_unknown_runtime_backend_raises_agent_card_error() (+1 more)
 
 ### Community 25 - "proposer.py"
 Cohesion: 0.22
 Nodes (14): Path, Shared path resolution: where this app's source lives and where survey projects…, survey_dir(), approve_agents_endpoint(), ApproveIn, ProposalEntry, propose_agents_endpoint(), ProposeIn (+6 more)
 
 ### Community 26 - "cli.py"
-Cohesion: 0.14
-Nodes (33): Argument, command, dir_okay, exists, help, join, KNOWN_INSTRUMENTS, Option (+25 more)
+Cohesion: 0.15
+Nodes (35): Argument, command, dir_okay, exists, help, join, KNOWN_INSTRUMENTS, Option (+27 more)
 
-### Community 27 - ".spawn"
-Cohesion: 0.22
-Nodes (8): Popen, isolated_venv_ready(), OpenManusHandle, Any, Path, True once vendor/openmanus/.venv exists with a python interpreter in it. Does…, Pure mapping from a Symphysis ModelSpec's fields to the dict shape OpenManus's…, to_llm_settings()
+### Community 27 - "openmanus.py"
+Cohesion: 0.24
+Nodes (8): Popen, isolated_venv_ready(), OpenManusHandle, Path, The flagship, multi-turn/tool-using RuntimeBackend, driving a vendored, pinned…, True once vendor/openmanus/.venv exists with a python interpreter in it. Does…, Pure mapping from a Symphysis ModelSpec's fields to the dict shape OpenManus's…, to_llm_settings()
 
 ### Community 28 - "knowledge_bases.py"
 Cohesion: 0.19
@@ -385,36 +397,36 @@ Cohesion: 0.15
 Nodes (31): patch, _checked(), create_survey(), download_survey(), _existing_survey_dir(), get_analytics(), get_chart(), get_integrity_manifest() (+23 more)
 
 ### Community 30 - "app_config.py"
-Cohesion: 0.10
-Nodes (29): _model_default(), Any, Path, _rag_default(), Signs the card when this machine holds its key. Without the key a card is…, _sampling_default(), _deep_merge(), get_config() (+21 more)
+Cohesion: 0.16
+Nodes (22): _model_default(), Any, _rag_default(), _sampling_default(), _deep_merge(), get_config(), guardrail_default_denylist(), load_defaults() (+14 more)
 
 ### Community 31 - "load_survey_config"
-Cohesion: 0.13
-Nodes (21): main(), main(), ConfigError, load_survey_config(), Any, Exception, Path, Raised when a survey config fails validation. (+13 more)
+Cohesion: 0.11
+Nodes (25): main(), One-off helper: re-run exactly ONE agent card in an existing survey without re-…, main(), One-off helper: re-run exactly ONE agent card in an existing survey (e.g. one…, ConfigError, load_survey_config(), Any, Exception (+17 more)
 
 ### Community 32 - "test_runtime_openmanus.py"
-Cohesion: 0.15
-Nodes (10): OpenManusProvider, Satisfies `providers.base.LLMProvider`'s `complete(...)` interface by driving a…, _FakeBackend, Tests for runtime/openmanus.py. The AgentCard.model -> LLMSettings mapping and…, Stands in for OpenManusBackend so OpenManusProvider.complete() is unit-tested…, test_openmanus_provider_complete_ignores_flow_extra_when_not_survey_panel(), test_openmanus_provider_complete_raises_on_error_event(), test_openmanus_provider_complete_raises_when_no_events_at_all() (+2 more)
+Cohesion: 0.10
+Nodes (16): OpenManusProvider, OpenManusProviderError, Any, Exception, Raised when an OpenManus-backed run ends without a usable `raw_completion`…, Satisfies `providers.base.LLMProvider`'s `complete(...)` interface by driving a…, _FakeBackend, Tests for runtime/openmanus.py. The AgentCard.model -> LLMSettings mapping and… (+8 more)
 
-### Community 33 - "run_trustrouter_agent_panel_dec2026.py"
-Cohesion: 0.40
-Nodes (10): complete(), gpu_check(), loaded(), log(), main(), now(), Path, Run one round of the TrustRouter agent panel of December 2026 on the DGX… (+2 more)
+### Community 33 - "agent_card.py"
+Cohesion: 0.08
+Nodes (20): main(), Generate the 7 per-level flat-BWM survey folders for the TrustRouter AGENTIC…, Build a one-agent pilot survey proving the "bwm_two_stage" OpenManus flow…, main(), Generate the 7 per-level flat-BWM survey folders for the TrustRouter CLAUDE CLI…, main(), Generate the 7 per-level flat-BWM survey folders for a TrustRouter MANUAL RELAY…, Verify the packaged `symphysis` distribution actually works installed… (+12 more)
 
 ### Community 34 - "attestation.py"
 Cohesion: 0.42
 Nodes (10): _answers(), card_hash(), _hash(), Any, Path, An agent's signed statement about its own answers, and the check of it. Written…, {"card", "answers", "key", "problems"} for one agent of a survey., verify_agent() (+2 more)
 
-### Community 35 - "QuestionnaireError"
-Cohesion: 0.20
-Nodes (9): _plain(), Any, Reading a badly laid out document with a model, without letting it write. The…, {"questionnaire", "warnings"}. `provider` is an LLMProvider., read_with_model(), ValueError, QuestionnaireError, The questionnaire cannot run as given; `problems` lists every reason. (+1 more)
+### Community 35 - "AHPInstrument"
+Cohesion: 0.16
+Nodes (17): AHPInstrument, build_full_matrix(), _pair_key(), Any, Analytic Hierarchy Process instrument (Saaty, 1980). Dimensions and labels come…, Expand a validated upper-triangular comparisons dict into the full n x n…, Any, extract_source_tags() (+9 more)
 
 ### Community 36 - "normalise"
-Cohesion: 0.21
-Nodes (17): answer_schema(), asks_about_own_past(), check_answer(), _code(), _duplicates(), is_visible(), _items(), normalise() (+9 more)
+Cohesion: 0.17
+Nodes (19): answer_schema(), check_answer(), _code(), _duplicates(), is_visible(), _items(), normalise(), Any (+11 more)
 
 ### Community 37 - "load_card"
-Cohesion: 0.16
-Nodes (26): AgentCardError, DidSpec, load_card(), Exception, The identity that can sign for this card here: its key from the key store, or…, Give the card a new random key. The old key signs a statement naming the new…, Reconstruct the signing identity from a loaded card. For a deterministic card…, rehydrate_identity() (+18 more)
+Cohesion: 0.22
+Nodes (20): AgentCardError, load_card(), Exception, Reconstruct the signing identity from a loaded card. For a deterministic card…, rehydrate_identity(), _sample_card(), test_escalation_exempt_defaults_to_false(), test_escalation_exempt_round_trips_through_write_and_load() (+12 more)
 
 ### Community 38 - "AgentForm.jsx"
 Cohesion: 0.21
@@ -425,8 +437,8 @@ Cohesion: 0.31
 Nodes (9): client(), _make_survey(), fixture, Path, End-to-end test of GET /api/surveys/{id}/preflight against a real (temp-…, test_preflight_deduplicates_across_multiple_agents_on_the_same_provider(), test_preflight_reports_failure_for_an_unset_hosted_api_key(), test_preflight_reports_ok_for_manual_only_agents() (+1 more)
 
 ### Community 40 - "HierarchicalBWMInstrument"
-Cohesion: 0.08
-Nodes (45): HierarchicalBWMInstrument, Any, Public entry point signaling this instrument supports per-level panel…, Per-level counterpart to build_messages(), used only by the "survey_panel"…, Per-level field/value validation, shared by parse() (validating every level in…, Validate ONE level's answer in isolation, independent of every other level's…, _FakeProvider, _make_agent() (+37 more)
+Cohesion: 0.07
+Nodes (46): HierarchicalBWMInstrument, Any, Hierarchical Best-Worst Method instrument: a survey defines several BWM…, Public entry point signaling this instrument supports per-level panel…, Per-level counterpart to build_messages(), used only by the "survey_panel"…, Per-level field/value validation, shared by parse() (validating every level in…, Validate ONE level's answer in isolation, independent of every other level's…, _FakeProvider (+38 more)
 
 ### Community 41 - "test_web_search.py"
 Cohesion: 0.11
@@ -436,33 +448,33 @@ Nodes (5): Real, callable tools an Agent Card can grant to an agent (via its `to
 Cohesion: 0.22
 Nodes (6): middleware, Request, health(), _no_cache(), get, Symphysis web backend. uvicorn web.backend.main:app --reload --port 8000 Serves…
 
-### Community 43 - "read_text"
-Cohesion: 0.44
-Nodes (8): _cells(), _clean(), _finish(), Any, Questions out of plain or Markdown text (also what PDF and DOCX become). What…, Decide the type from the wording and from what followed the question., read_text(), _scale()
+### Community 43 - "did_web.py"
+Cohesion: 0.16
+Nodes (17): check(), did_url(), did_web(), DidWebError, document(), _names_key(), Any, Path (+9 more)
 
 ### Community 44 - "App.jsx"
 Cohesion: 0.10
 Nodes (13): App(), NAV, route(), API_PROVIDERS, ApiKeySettings(), BASE_URL_PROVIDERS, ConfigSettings(), setPath() (+5 more)
 
 ### Community 45 - "Agent"
-Cohesion: 0.19
-Nodes (8): Agent, _extract_json_object(), Any, A single, un-repeated preliminary turn: the agent is told its real, actual…, Card-level provider options (num_ctx, think). Sent only to the Ollama provider…, The single seam Phase 2 (docs/architecture/governance-layer-and-runtime-…, Best-effort JSON extraction from a raw completion, tolerant of a model wrapping…, Questionnaires always come here, since they are answered section by section. A…
+Cohesion: 0.15
+Nodes (11): Agent, _extract_json_object(), Any, Path, A single, un-repeated preliminary turn: the agent is told its real, actual…, Card-level provider options (num_ctx, think). Sent only to the Ollama provider…, The single seam Phase 2 (docs/architecture/governance-layer-and-runtime-…, Best-effort JSON extraction from a raw completion, tolerant of a model wrapping… (+3 more)
 
-### Community 46 - "declare_child"
+### Community 46 - "spawn.py"
 Cohesion: 0.33
-Nodes (9): declare_child(), declare_root(), _model_dict(), Any, Declares a freshly minted child's spawn. Capabilities are attenuated…, Returned by `mint_child`: the newly minted identity plus the Verifiable…, Declares a pre-authored, already-identified agent's spawn as a root spawn…, SpawnCredential (+1 more)
+Nodes (10): declare_child(), declare_root(), _model_dict(), Any, Agent spawning: mint a child identity, attenuate its capabilities, and declare…, Declares a freshly minted child's spawn. Capabilities are attenuated…, Returned by `mint_child`: the newly minted identity plus the Verifiable…, Declares a pre-authored, already-identified agent's spawn as a root spawn… (+2 more)
 
-### Community 47 - "_solve_and_write_report"
-Cohesion: 0.18
-Nodes (21): _bayesian_to_dict(), _load_human_responses(), Any, Solve the configured instrument over already-collected agent payloads and write…, Generic per-expert JSON list: [{"expert_id", "best", "worst", "best_to_others",…, _solve_and_write_report(), _solve_bwm(), _solve_hierarchical_bwm() (+13 more)
+### Community 47 - "orchestrator.py"
+Cohesion: 0.19
+Nodes (25): SurveyConfig, _finished_payloads(), _per_agent_entries(), Any, Drives one full survey run: spawn agents, run the configured instrument, solve…, Solve the configured instrument over already-collected agent payloads and write…, Re-solve and re-render the report/charts from each agent's own already-accepted…, One (per_agent_meta, per_agent_detail) pair for a single accepted sample… (+17 more)
 
 ### Community 48 - "parse_survey_proposal"
 Cohesion: 0.22
 Nodes (16): test_parses_a_well_formed_proposal(), test_propose_survey_concept_calls_the_provider_and_parses_its_response(), test_rejects_an_unknown_instrument(), test_rejects_duplicate_criterion_codes(), test_rejects_empty_criteria_list(), test_rejects_malformed_json(), test_rejects_missing_required_field(), test_rejects_no_json_object() (+8 more)
 
-### Community 49 - "regenerate_report"
-Cohesion: 0.46
-Nodes (7): Re-solve and re-render the report/charts from each agent's own already-accepted…, regenerate_report(), Path, test_regenerate_report_picks_up_a_hand_edited_sample(), test_regenerate_report_replays_accepted_samples_from_disk(), _write_manual_card(), _write_survey()
+### Community 49 - "_write_manual_card"
+Cohesion: 0.67
+Nodes (5): Path, test_regenerate_report_picks_up_a_hand_edited_sample(), test_regenerate_report_replays_accepted_samples_from_disk(), _write_manual_card(), _write_survey()
 
 ### Community 50 - "retriever.py"
 Cohesion: 0.22
@@ -470,7 +482,7 @@ Nodes (11): Counter, build_retriever(), Chunk, EmbeddingRetriever, _load_chunks(
 
 ### Community 51 - "Changelog"
 Cohesion: 0.04
-Nodes (54): 2026-08-01, 2026-08-02, 2026-08-02 (earlier), 2026-08-02 (LLM-endpoint settings), 2026-08-02 (README rewrite + documentation-maintenance rule), 2026-08-02 (web UI), 2026-08-03 (Agent Library: reusable agents across surveys), 2026-08-03 (agent-table column order, sidebar tagline swap) (+46 more)
+Nodes (55): 2026-08-01, 2026-08-02, 2026-08-02 (earlier), 2026-08-02 (LLM-endpoint settings), 2026-08-02 (README rewrite + documentation-maintenance rule), 2026-08-02 (web UI), 2026-08-03 (Agent Library: reusable agents across surveys), 2026-08-03 (agent-table column order, sidebar tagline swap) (+47 more)
 
 ### Community 52 - "lineage.py"
 Cohesion: 0.43
@@ -480,25 +492,25 @@ Nodes (7): append(), _path(), Any, Per-survey spawn lineage: which agent spawned
 Cohesion: 0.46
 Nodes (7): _add_manual_agent(), _level_answer(), Path, End-to-end orchestrator test using the real, complete 7-level TrustRouter…, test_full_trustrouter_hierarchy_runs_end_to_end(), _write_prompt_template(), _write_survey()
 
-### Community 54 - "AHPInstrument"
-Cohesion: 0.13
-Nodes (23): AHPInstrument, build_full_matrix(), Expand a validated upper-triangular comparisons dict into the full n x n…, _solve_ahp(), aggregate_individual_priorities(), AHPSolution, ndarray, Classical Analytic Hierarchy Process (Saaty, 1980), generic over any criteria… (+15 more)
+### Community 54 - "solve_ahp"
+Cohesion: 0.26
+Nodes (11): aggregate_individual_priorities(), AHPSolution, ndarray, Classical Analytic Hierarchy Process (Saaty, 1980), generic over any criteria…, Combine multiple agents' independently solved priority vectors into one group…, solve_ahp(), test_aggregate_individual_priorities_geometric_mean(), test_solve_ahp_flags_a_wildly_inconsistent_matrix() (+3 more)
 
 ### Community 55 - "policy/authorization.py"
-Cohesion: 0.11
-Nodes (30): check_data_scope(), check_provider_allowed(), PermissionError_, Exception, Permission checks derived from an AgentCard's PermissionsSpec. Enforced, not…, Distinct name from the builtin PermissionError to avoid confusing the two in a…, allowed(), covered() (+22 more)
+Cohesion: 0.18
+Nodes (17): check_data_scope(), check_provider_allowed(), PermissionError_, Exception, Permission checks derived from an AgentCard's PermissionsSpec. Enforced, not…, Distinct name from the builtin PermissionError to avoid confusing the two in a…, allowed(), covered() (+9 more)
 
 ### Community 56 - "tests/test_cli.py"
 Cohesion: 0.13
 Nodes (5): Path, _seed_manual_response(), test_add_agent_creates_a_card_with_bundled_prompt_template(), test_run_checks_provider_availability_first_and_prints_it(), test_run_then_report_round_trip()
 
-### Community 57 - "test_spawn.py"
-Cohesion: 0.39
-Nodes (7): _card(), Path, test_declare_child_attenuates_capabilities_to_parent_intersection(), test_declare_child_can_grant_full_request_when_parent_holds_everything(), test_declare_root_is_first_conversation_trace_entry(), test_declare_root_writes_declaration_and_lineage_edge(), test_mint_child_random_is_not_reproducible()
+### Community 57 - ".generate_deterministic"
+Cohesion: 0.23
+Nodes (13): verify_credential(), Reproducible identity: same agent_id + seed always yields the same DID. This is…, test_issue_and_verify_credential_roundtrip(), test_verify_credential_rejects_tampered_subject(), test_verify_credential_rejects_wrong_issuer_key(), _card(), Path, test_declare_child_attenuates_capabilities_to_parent_intersection() (+5 more)
 
-### Community 58 - "keystore.py"
-Cohesion: 0.48
-Nodes (6): _dir(), load(), _path(), Path, Private keys of agents created on this machine. One file per DID, readable by…, save()
+### Community 58 - "BWMInstrument"
+Cohesion: 0.28
+Nodes (16): BWMInstrument, test_build_messages_falls_back_to_general_knowledge_only_with_no_context(), test_build_messages_includes_all_dimensions_and_context(), test_build_messages_lists_real_source_tags_when_context_is_present(), test_build_messages_restates_bare_codes_after_context_so_it_is_read_last(), test_parse_accepts_a_response_missing_sources_used_entirely(), test_parse_accepts_a_response_with_sources_used(), test_parse_accepts_well_formed_response() (+8 more)
 
 ### Community 59 - "_safe_id"
 Cohesion: 0.17
@@ -529,8 +541,8 @@ Cohesion: 0.13
 Nodes (41): Run every agent, then solve and report. Agents of different providers run side…, run_survey(), entry(), log(), make(), The expert runtime, driven by a scripted model so every path is exact., Answers by phase: the phase is recognised from the prompt. A list is used up in…, reply() (+33 more)
 
 ### Community 67 - "RuntimeBackend"
-Cohesion: 0.29
-Nodes (5): Protocol, Every backend implements exactly these three operations. Backends are…, Yield this run's events in order as they occur, ending with a terminal event…, Best-effort cancellation. A backend with nothing to cancel (a single already-…, RuntimeBackend
+Cohesion: 0.22
+Nodes (6): Protocol, Every backend implements exactly these three operations. Backends are…, Start (or prepare) a run for the given task. Must not block for the full…, Yield this run's events in order as they occur, ending with a terminal event…, Best-effort cancellation. A backend with nothing to cancel (a single already-…, RuntimeBackend
 
 ### Community 68 - "Instrument"
 Cohesion: 0.40
@@ -548,37 +560,85 @@ Nodes (3): skipif, A real smoke test against the isolated venv's python interpre
 Cohesion: 0.16
 Nodes (21): _assemble_bwm_payload(), _build_best_worst_prompt(), _build_instrument_submit_flat_proxy_tool_class(), _build_instrument_submit_proxy_tool_class(), _build_proxy_tool_class(), _build_ratings_prompt(), _build_survey_elicitation_agent_class(), _build_survey_panel_flow_class() (+13 more)
 
+### Community 73 - "test_pipeline.py"
+Cohesion: 0.23
+Nodes (12): _FakeProvider, _make_survey(), Path, Tests for spawning/pipeline.py: setup_review and response_review stages really…, Routes to a QA-precheck response or the stage's own response based on which…, test_pipeline_root_identity_is_deterministic_per_survey_id(), test_run_response_review_produces_findings_via_a_real_child_spawn(), test_run_response_review_returns_none_when_not_configured() (+4 more)
+
+### Community 74 - "test_did_web.py"
+Cohesion: 0.27
+Nodes (11): parametrize, make(), make_unsigned(), publish(), serve(), test_cards_without_a_web_identity_are_written_as_before(), test_key_change_keeps_the_address_and_needs_publishing_again(), test_publish_refusals() (+3 more)
+
+### Community 75 - "escalated_level_ids"
+Cohesion: 0.23
+Nodes (13): escalated_level_ids(), Any, Which level ids in `levels` have MORE criteria (dimensions) than `threshold` —…, should_escalate(), Tests for policy/engine.py's Phase 4 escalation predicates…, test_escalated_level_ids_can_return_multiple_levels(), test_escalated_level_ids_handles_a_level_missing_dimensions_key(), test_escalated_level_ids_returns_empty_when_nothing_exceeds_threshold() (+5 more)
+
+### Community 76 - "providers/base.py"
+Cohesion: 0.23
+Nodes (9): AnthropicProvider, Any, Anthropic Claude provider. Requires ANTHROPIC_API_KEY in the environment., Newer Claude models refuse temperature and top_p, and older ones have no schema…, Tool results are user turns here, and all results of one assistant turn have to…, _turns(), Provider interface every LLM backend implements., ToolCall (+1 more)
+
 ### Community 77 - "ui.jsx"
 Cohesion: 0.17
 Nodes (17): react, api, HelpTooltip(), ResultsTab(), DOING, RunTab(), STATE, LABEL (+9 more)
 
 ### Community 78 - "test_agent_tools.py"
-Cohesion: 0.21
-Nodes (12): _has_retrievable_content(), Path, _make_agent(), Path, Tests for Agent's context-gathering: the shared survey-level knowledge repo…, test_agent_picks_up_shared_knowledge_repo_with_no_per_agent_flag(), test_has_retrievable_content_false_for_missing_or_empty_dir(), test_has_retrievable_content_true_when_md_or_txt_present() (+4 more)
+Cohesion: 0.27
+Nodes (11): _has_retrievable_content(), _make_agent(), Path, Tests for Agent's context-gathering: the shared survey-level knowledge repo…, test_agent_picks_up_shared_knowledge_repo_with_no_per_agent_flag(), test_has_retrievable_content_false_for_missing_or_empty_dir(), test_has_retrievable_content_true_when_md_or_txt_present(), test_web_search_called_when_tool_granted() (+3 more)
+
+### Community 79 - "SurveyStorage"
+Cohesion: 0.24
+Nodes (10): SurveyStorage, test_append_accumulates_multiple_edges(), test_append_and_read_back_root_spawn(), test_tree_groups_by_parent_did_using_root_sentinel_for_none(), test_tree_on_empty_survey_is_empty_dict(), test_write_guarded_run_handles_zero_accepted_samples(), test_write_guarded_run_renders_filled_survey(), test_write_model_escalation_logs_to_conversation() (+2 more)
 
 ### Community 80 - "InstrumentResult"
-Cohesion: 0.08
-Nodes (27): _pair_key(), Any, Analytic Hierarchy Process instrument (Saaty, 1980). Dimensions and labels come…, InstrumentResult, Instrument interface: BWM is the first implementation; AHP and others plug in…, A single agent's parsed, schema-valid answer to one instrument run., Best-Worst Method instrument. Dimensions, labels, and the task wording are all…, ChoiceGridInstrument (+19 more)
+Cohesion: 0.23
+Nodes (10): InstrumentResult, Instrument interface: BWM is the first implementation; AHP and others plug in…, A single agent's parsed, schema-valid answer to one instrument run., extract_answer_object(), Best-Worst Method instrument. Dimensions, labels, and the task wording are all…, Find the answer JSON object in a completion, robust to reasoning text. A greedy…, ChoiceGridInstrument, item_codes() (+2 more)
 
-### Community 81 - "Event"
-Cohesion: 0.22
-Nodes (7): Event, The RuntimeBackend protocol every execution backend implements. Per…, One event in a run's execution trace, shaped to be written straight into…, OpenManusBackend, RuntimeBackend that drives a SurveyElicitationAgent through OpenManus's own…, test_run_handle_and_event_are_plain_dataclasses(), test_task_spec_defaults()
+### Community 81 - "AgentCard"
+Cohesion: 0.20
+Nodes (5): AgentCard, Path, Signs the card when this machine holds its key. Without the key a card is…, Path, The exact outgoing prompt, for every provider (not only the manual one, which…
 
 ### Community 84 - "enhancements-experimentationsystem.md"
 Cohesion: 0.05
 Nodes (41): 10. The experiment is the actual unit of science, 11. That is where you can get serious scientific results, 12. Your trace needs to become a tree, not just JSONL events, 13. There is already an industry convention for this, 14. Look at what current agent evaluation systems are doing, 15. Inspect AI is particularly relevant to what you are building, 16. What Symphysis already has, 17. The most obvious current limitation is your provider layer (+33 more)
 
+### Community 85 - "ProviderError"
+Cohesion: 0.21
+Nodes (7): ProviderError, Exception, Raised on any provider-side failure (network, auth, malformed reply)., ClaudeCliProvider, Any, Claude Code CLI provider: drives the locally-installed, already-authenticated…, test_typed_outcomes()
+
+### Community 86 - "pipeline.py"
+Cohesion: 0.23
+Nodes (10): _pipeline_root_identity(), Any, Path, Pipeline stages: named, config-driven meta-agents that review a survey's own…, Runs the response_review stage if `survey.pipeline` declares one, reviewing the…, Deterministic per survey, never itself declared as a spawn or run: this…, Runs the setup_review stage if `survey.pipeline` declares one. Returns its…, run_response_review() (+2 more)
+
+### Community 87 - "bwm_delphi.py"
+Cohesion: 0.42
+Nodes (7): BWMDelphiInstrument, _load_round1(), own_round1_answer(), Any, Best-Worst Method, Delphi feedback round. Round 2 of a Delphi study over a flat…, _render_answer(), _round1_key()
+
 ### Community 88 - "compute_analytics"
 Cohesion: 0.32
 Nodes (11): _card(), Path, test_classifies_each_agent_status_correctly(), test_empty_survey_has_no_agents(), test_no_result_json_is_in_progress_while_running_but_skipped_once_stopped(), _write(), compute_analytics(), Any (+3 more)
+
+### Community 89 - "role_packs/__init__.py"
+Cohesion: 0.29
+Nodes (9): get_role_pack_text(), list_role_packs(), _parse(), Path, Standard role knowledge packs: short, curated professional-domain primers that…, Every available pack, discovered from the filesystem: never a hardcoded list,…, The pack's body content (title/summary header stripped), or None if pack_id is…, RolePackInfo (+1 more)
 
 ### Community 90 - "knowledge.py"
 Cohesion: 0.26
 Nodes (12): delete_knowledge_file(), _knowledge_dir(), list_knowledge_files(), Any, delete, get, Path, post (+4 more)
 
-### Community 93 - "src/symphysis/solvers/bwm_bayesian.py"
-Cohesion: 0.38
-Nodes (11): BayesianResult, _closed_form_weights(), combine_panels(), _credal_matrix(), ndarray, Bayesian Best-Worst Method (Mohammadi and Rezaei, 2020), generic over any…, HAWC-BWM draw-wise linear pool: w_combined = alpha*w_human + (1-alpha)*w_agent,…, solve() (+3 more)
+### Community 91 - "_inputs_key"
+Cohesion: 0.29
+Nodes (7): _inputs_key(), _load_human_responses(), Path, _qa_status(), What an agent's answers depend on. A resumed run keeps answers only while none…, Whether the agent restated its configuration correctly; None when it was not…, Generic per-expert JSON list: [{"expert_id", "best", "worst", "best_to_others",…
+
+### Community 92 - "OllamaProvider"
+Cohesion: 0.48
+Nodes (3): OllamaProvider, Any, Engine and model identity, never invented: a field the server does not report…
+
+### Community 93 - "bwm_bayesian.py"
+Cohesion: 0.32
+Nodes (13): _bayesian_to_dict(), _solve_bwm(), BayesianResult, _closed_form_weights(), combine_panels(), _credal_matrix(), ndarray, Bayesian Best-Worst Method (Mohammadi and Rezaei, 2020), generic over any… (+5 more)
+
+### Community 94 - "LLMProvider"
+Cohesion: 0.40
+Nodes (4): LLMProvider, Any, Protocol, Every provider takes a chat-style message list and model hyperparameters and…
 
 ### Community 95 - "tests/test_integrity.py"
 Cohesion: 0.29
@@ -613,7 +673,7 @@ Cohesion: 0.39
 Nodes (6): KnowledgeBasesTab(), handleCreate(), handleDelete(), handleDeleteFile(), handleFileChosen(), refresh()
 
 ### Community 117 - "test_bwm_bayesian.py"
-Cohesion: 0.43
+Cohesion: 0.36
 Nodes (6): slow, The concentration hyperprior must be the diffuse Gamma(0.01, 0.01) from the…, _synthetic_responses(), test_bootstrap_produces_valid_posterior(), test_combine_panels_sweep_endpoints_match_each_panel(), test_pymc_prior_matches_reference_diffuse_gamma()
 
 ### Community 118 - "solve_bwm"
@@ -629,24 +689,24 @@ Cohesion: 0.33
 Nodes (3): client(), fixture, End-to-end test of POST /api/surveys/propose-concept against a real FastAPI…
 
 ### Community 157 - "intake/__init__.py"
-Cohesion: 0.19
-Nodes (16): document_text(), _docx_text(), IntakeError, _pdf_text(), ValueError, Turn a survey document into a questionnaire a person can check.…, The plain text of a .pdf, .docx, .md or .txt file., The file cannot be read; the message says what to do. (+8 more)
+Cohesion: 0.14
+Nodes (24): document_text(), _docx_text(), IntakeError, _pdf_text(), ValueError, Turn a survey document into a questionnaire a person can check.…, The plain text of a .pdf, .docx, .md or .txt file., The file cannot be read; the message says what to do. (+16 more)
 
 ### Community 160 - "Enhancement Opportunities: symphysis-ai-research-survey-engine"
 Cohesion: 0.05
 Nodes (38): 2026-08-30 Batch: Coding-agent-harness cluster + ontology/orchestration repos, 2026-08-31: Extract `did_key.py`/`agent_card.py`/`storage.py` Into a Standalone Package, 2026-09-30: Reasoning traces and experiment test bench, Cross-cutting notes relevant to symphysis, Enhancement Opportunities: symphysis-ai-research-survey-engine, Opportunities identified (2026-08-25 pass, 13 source reviews), Opportunities identified (2026-08-27 pass, 19 source reviews), Opportunities identified (2026-09-06 pass, 26 source reviews) (+30 more)
 
-### Community 163 - "SurveyStorage"
-Cohesion: 0.07
-Nodes (34): _bwm_consistency(), _call_metadata(), _extract_thinking(), _json_default(), Any, Path, Log a discrete tool-use event (currently: RAG retrieval) into the same…, Phase 4 model-tiering (docs/architecture/governance-layer-and-runtime-backends-… (+26 more)
+### Community 163 - "logger.py"
+Cohesion: 0.14
+Nodes (18): _bwm_consistency(), _call_metadata(), _extract_thinking(), _json_default(), Any, Per-survey / per-agent persistent folder layout. surveys/<survey-id>/…, Log a discrete tool-use event (currently: RAG retrieval) into the same…, Phase 4 model-tiering (docs/architecture/governance-layer-and-runtime-backends-… (+10 more)
 
 ### Community 164 - "draw.io Diagram Handling (split from `diagram-draw-io.md`)"
 Cohesion: 0.06
 Nodes (30): Arrow Routing Must Not Cross Box Interiors or Tangle With Other Edges, Bottom line, Chunk Editing Workflow, Chunking Rules, CLI Export: Converting .drawio Files to PNG / PDF, Color Contrast: a Deliberate, Semantic Palette (not drawio's default swatches), Convert to PDF, Convert to PNG (+22 more)
 
 ### Community 165 - "build_trustrouter_agent_panel_dec2026.py"
-Cohesion: 0.23
-Nodes (19): agent_id(), build_card(), build_round1(), build_round2(), build_routing(), comparison_rules(), main(), pct() (+11 more)
+Cohesion: 0.14
+Nodes (29): agent_id(), build_card(), build_round1(), build_round2(), build_routing(), comparison_rules(), main(), pct() (+21 more)
 
 ### Community 251 - "ideacheck.md"
 Cohesion: 0.07
@@ -680,13 +740,13 @@ Nodes (22): 1. What this is, 2. Design principles (binding on every phase below)
 Cohesion: 0.09
 Nodes (21): Atomicity and consistency, Chunked reading, Chunked writing, Cleanup Rules, Error Handling and Logging, File Reading, File Reading and Writing Detail (detail of `file-read-write.md`), File Writing (+13 more)
 
-### Community 354 - "Any"
-Cohesion: 0.20
-Nodes (7): _again(), ExpertProvider, Any, Best-Worst, AHP and the other weighting instruments as one step: the…, Run one search, add what is new to `found`, return what the model reads., _render_evidence(), WholeStep
+### Community 354 - "expert.py"
+Cohesion: 0.19
+Nodes (8): _again(), ExpertProvider, Any, The `expert` runtime: one agent works through a survey the way a careful person…, Best-Worst, AHP and the other weighting instruments as one step: the…, Run one search, add what is new to `found`, return what the model reads., _render_evidence(), WholeStep
 
-### Community 487 - "BWMInstrument"
-Cohesion: 0.07
-Nodes (43): BWMInstrument, BWMDelphiInstrument, _load_round1(), own_round1_answer(), Any, Best-Worst Method, Delphi feedback round. Round 2 of a Delphi study over a flat…, _render_answer(), _round1_key() (+35 more)
+### Community 487 - "test_agent_panel_dec2026_features.py"
+Cohesion: 0.13
+Nodes (16): _delphi_params(), Tests for the features added for the December 2026 TrustRouter agent panel:…, _run(), _Seq, test_choice_grid_parse_valid_and_errors(), test_choice_grid_prompt_lists_every_item_and_option(), test_consistency_check_is_opt_in_and_catches_mismatch(), test_consistency_requires_best_to_worst_largest() (+8 more)
 
 ### Community 561 - "GitOps Rules for Symphysis"
 Cohesion: 0.11
@@ -696,9 +756,9 @@ Nodes (18): 10. Enforcement, 1. Core Principles, 2. Branching and Promotion, 3. 
 Cohesion: 0.16
 Nodes (12): cleaned(), HAS_OPTIONS, Lines(), QuestionEditor(), toItems(), TYPE, Field(), EMPTY (+4 more)
 
-### Community 780 - "SurveyConfig"
-Cohesion: 0.11
-Nodes (29): SurveyConfig, check_agent_card_paths_providers(), check_claude_cli(), check_hosted_provider(), check_manual(), check_ollama(), check_provider(), check_providers() (+21 more)
+### Community 780 - "preflight.py"
+Cohesion: 0.24
+Nodes (16): check_agent_card_paths_providers(), check_claude_cli(), check_hosted_provider(), check_manual(), check_ollama(), check_provider(), check_providers(), check_survey_providers() (+8 more)
 
 ### Community 1284 - "Project Structure Detail (detail of `software-directory-structure-guide.md`)"
 Cohesion: 0.14
@@ -784,9 +844,9 @@ Nodes (9): 46. My recommended development order, Stage 1. Normalize provider res
 Cohesion: 0.22
 Nodes (9): [10/12] project-manager-rag-manual-gemini-flash-thinking -- trustrouter-manual-relay-gemini-flash-thinking-2026-09-03-L1 -- sample 1 of 3, 3.2 — Six constituents inside **Data Value Score (DVS)**, Grounding rules (apply to every level, copied from the parent hierarchy survey), Part 1 — Reference scenario (≈2 min), Part 2 — Profile (≈5 min), Rules you must follow, Survey rules: TrustRouter Manual Relay Panel (Gemini 2.5 Flash (extended thinking on)) -- Level L1 (Top-level TrustRouter factors), system (+1 more)
 
-### Community 1399 - "test_capability.py"
-Cohesion: 0.24
-Nodes (12): attenuate(), capabilities_from_card(), Derive a root agent's requested capabilities from its existing AgentCard…, The one attenuation rule in this codebase: a child's granted capabilities are…, _card(), Path, test_attenuate_is_intersection_not_union(), test_attenuate_never_grants_more_than_parent_holds() (+4 more)
+### Community 1399 - "capability.py"
+Cohesion: 0.22
+Nodes (13): attenuate(), capabilities_from_card(), The capability vocabulary + attenuation rule. A capability is a short, stable…, Derive a root agent's requested capabilities from its existing AgentCard…, The one attenuation rule in this codebase: a child's granted capabilities are…, _card(), Path, test_attenuate_is_intersection_not_union() (+5 more)
 
 ### Community 1404 - "QuestionnaireResults.jsx"
 Cohesion: 0.36
@@ -809,7 +869,7 @@ Cohesion: 0.43
 Nodes (7): build_chain(), find_pending(), main(), Path, Collect every currently-pending manual_input/prompt_NN*.md file across one or…, Returns (prompt_path, agent_id, sample_idx, attempt) for every prompt file in…, _repeats_for()
 
 ### Community 1412 - "solvers/hierarchical_bwm.py"
-Cohesion: 0.19
+Cohesion: 0.21
 Nodes (16): compute_global_weights(), LevelSolution, Any, Solves a hierarchical BWM survey (see instruments/hierarchical_bwm.py): one…, One line per level whose criterion is itself named by another level (i.e. every…, agent_payloads: this level's [{"best", "worst", "best_to_others",…, The weight of a leaf criterion within its own top-level branch's scope: its own…, render_populated_equations() (+8 more)
 
 ### Community 1413 - "test_survey_rulefile.py"
@@ -908,9 +968,9 @@ Nodes (5): Getting started, Walkthrough 1: a minimal survey, zero setup, Walkthr
 Cohesion: 0.33
 Nodes (6): 20. I would explicitly separate “thinking” from “decision rationale”, Decision rationale, Evidence, Execution trace, Reasoning summary, Thinking
 
-### Community 1538 - "orchestrator.py"
-Cohesion: 0.09
-Nodes (25): One-off helper: re-run exactly ONE agent card in an existing survey without re-…, One-off helper: re-run exactly ONE agent card in an existing survey (e.g. one…, AgentCard, A single agent instance: identity (DID, from its Agent Card) + one elicitation…, Per-survey / per-agent persistent folder layout. surveys/<survey-id>/…, Limits on what one agent may spend, checked before each model call. A limit…, The person running the survey asked it to stop., RunStopped (+17 more)
+### Community 1538 - "agent.py"
+Cohesion: 0.15
+Nodes (13): A single agent instance: identity (DID, from its Agent Card) + one elicitation…, Symphysis (AI Research Survey Engine): config-driven agent panels for expert-…, build_precheck_ground_truth(), Any, Genuineness checks: verifying an agent's stated identity and cited sources…, Check a response's self-reported sources_used list against what was genuinely…, The real configuration this agent was actually given, computed from its…, Field-by-field comparison of what the agent restated against its real… (+5 more)
 
 ### Community 1542 - "Data quality and polyglot persistence"
 Cohesion: 0.40
@@ -949,8 +1009,8 @@ Cohesion: 0.40
 Nodes (4): Applies to, Interim Result Checks: Read the Run While It Runs, Fix Errors Early, Pre-registered and frozen runs, The rule
 
 ### Community 1551 - "Session Log"
-Cohesion: 0.40
-Nodes (4): 2026-08-19 — Session continuity system (sessions.md, memory.md, tasks.md), 2026-09-06: Pipeline stages, setup-review and response-review as real child spawns, 2026-12-28: Large upgrade (questionnaires, expert runtime, identity, web interface), Session Log
+Cohesion: 0.29
+Nodes (6): 2026-08-19 — Session continuity system (sessions.md, memory.md, tasks.md), 2026-09-06: Pipeline stages, setup-review and response-review as real child spawns, 2026-12-28 (evening): did:web through GitHub Pages, 2026-12-28: Large upgrade (questionnaires, expert runtime, identity, web interface), 2026-12-28 (later): Which domain for `did:web`, Session Log
 
 ### Community 1552 - "Control panel design review, 2026-12-28"
 Cohesion: 0.40
@@ -1021,24 +1081,24 @@ Cohesion: 1.00
 Nodes (3): AgentLibraryPage(), handleDelete(), refresh()
 
 ## Knowledge Gaps
-- **766 isolated node(s):** `symphysis`, `$schema`, `oxc`, `react/rules-of-hooks`, `warn` (+761 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1393 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **769 isolated node(s):** `symphysis`, `$schema`, `oxc`, `react/rules-of-hooks`, `warn` (+764 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1405 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **30 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `get_provider()` connect `get_provider` to `orchestrator.py`, `ProviderResponse`, `RunHandle`, `parse_with_model`, `guardrails.py`, `Agent`, `test_agent_proposer.py`, `parse_survey_proposal`?**
-  _High betweenness centrality (0.022) - this node is a cross-community bridge._
-- **Why does `SurveyStorage` connect `SurveyStorage` to `orchestrator.py`, `AgentIdentity`, `test_survey_rulefile.py`, `ToolProxyServer`, `check_capability`, `SurveyConfig`, `get_provider`, `load_survey_config`, `run_trustrouter_agent_panel_dec2026.py`, `HierarchicalBWMInstrument`, `_solve_and_write_report`, `regenerate_report`, `lineage.py`, `test_spawn.py`, `build_registry`, `test_qa_precheck.py`, `run_survey`, `test_agent_tools.py`, `BWMInstrument`?**
-  _High betweenness centrality (0.021) - this node is a cross-community bridge._
-- **Why does `InstrumentResult` connect `InstrumentResult` to `test_qa_precheck.py`, `SurveyStorage`, `Instrument`, `BWMInstrument`, `HierarchicalBWMInstrument`, `guardrails.py`, `ResponseReviewInstrument`, `AHPInstrument`, `SetupReviewInstrument`?**
-  _High betweenness centrality (0.020) - this node is a cross-community bridge._
+- **Why does `SurveyStorage` connect `SurveyStorage` to `agent.py`, `test_survey_rulefile.py`, `ToolProxyServer`, `check_capability`, `test_agent_resolve_provider.py`, `load_survey_config`, `agent_card.py`, `logger.py`, `build_trustrouter_agent_panel_dec2026.py`, `HierarchicalBWMInstrument`, `Agent`, `spawn.py`, `orchestrator.py`, `lineage.py`, `.generate_deterministic`, `build_registry`, `test_qa_precheck.py`, `run_survey`, `test_pipeline.py`, `test_agent_tools.py`, `AgentCard`, `pipeline.py`, `test_agent_panel_dec2026_features.py`?**
+  _High betweenness centrality (0.023) - this node is a cross-community bridge._
+- **Why does `ModelSpec` connect `new_card` to `fix_survey`, `agent.py`, `card_status`, `test_survey_rulefile.py`, `ToolProxyServer`, `check_capability`, `test_agent_resolve_provider.py`, `cli.py`, `load_survey_config`, `agent_card.py`, `load_card`, `build_trustrouter_agent_panel_dec2026.py`, `_write_card`, `HierarchicalBWMInstrument`, `Agent`, `spawn.py`, `_write_manual_card`, `_add_manual_agent`, `.generate_deterministic`, `build_registry`, `test_qa_precheck.py`, `run_survey`, `test_pipeline.py`, `test_did_web.py`, `test_agent_tools.py`, `capability.py`?**
+  _High betweenness centrality (0.017) - this node is a cross-community bridge._
+- **Why does `get_provider()` connect `ProviderResponse` to `agent.py`, `RunHandle`, `parse_with_model`, `Agent`, `test_agent_proposer.py`, `parse_survey_proposal`, `ProviderError`, `test_agent_resolve_provider.py`, `LLMProvider`?**
+  _High betweenness centrality (0.017) - this node is a cross-community bridge._
 - **Are the 39 inferred relationships involving `SurveyStorage` (e.g. with `main()` and `main()`) actually correct?**
   _`SurveyStorage` has 39 INFERRED edges - model-reasoned connections that need verification._
-- **Are the 39 inferred relationships involving `ModelSpec` (e.g. with `build_card()` and `build_level_survey()`) actually correct?**
-  _`ModelSpec` has 39 INFERRED edges - model-reasoned connections that need verification._
+- **Are the 40 inferred relationships involving `ModelSpec` (e.g. with `build_card()` and `build_level_survey()`) actually correct?**
+  _`ModelSpec` has 40 INFERRED edges - model-reasoned connections that need verification._
 - **Are the 4 inferred relationships involving `run_survey()` (e.g. with `AgentCard` and `AgentCardError`) actually correct?**
   _`run_survey()` has 4 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `symphysis`, `$schema`, `oxc` to the rest of the system?**
-  _766 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _769 weakly-connected nodes found - possible documentation gaps or missing edges._

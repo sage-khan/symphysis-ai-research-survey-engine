@@ -126,9 +126,9 @@
     "semantic_hash": ""
   },
   "src/symphysis/agent_card.py": {
-    "mtime": 1798486442.1727104,
-    "seen": 1798487346.4289064,
-    "ast_hash": "47ba1f57754add041961ab6115321d8a",
+    "mtime": 1798496367.012085,
+    "seen": 1798496442.5306745,
+    "ast_hash": "d12c7bfc19fbfe06b5d2c9ab22e213dc",
     "semantic_hash": ""
   },
   "src/symphysis/app_config.py": {
@@ -150,9 +150,9 @@
     "semantic_hash": ""
   },
   "src/symphysis/cli.py": {
-    "mtime": 1798487008.1418772,
-    "seen": 1798487346.4289153,
-    "ast_hash": "cebd794b26a70bfc37a532f8a73fc51d",
+    "mtime": 1798496367.013158,
+    "seen": 1798496442.5306935,
+    "ast_hash": "dd407740c97ae1cc1df69f120f3b8425",
     "semantic_hash": ""
   },
   "src/symphysis/config.py": {
@@ -1038,9 +1038,9 @@
     "semantic_hash": ""
   },
   "src/symphysis/identity/attestation.py": {
-    "mtime": 1798485262.130834,
-    "seen": 1798487346.4289215,
-    "ast_hash": "76ce088ebcff86ca73131357012b0e79",
+    "mtime": 1798496367.0126708,
+    "seen": 1798496442.5307086,
+    "ast_hash": "c61034f48654d436889bcdc406b688c1",
     "semantic_hash": ""
   },
   "src/symphysis/identity/card_signature.py": {
@@ -1278,9 +1278,9 @@
     "semantic_hash": ""
   },
   ".claude/memory.md": {
-    "mtime": 1798487191.4621017,
-    "seen": 1798487346.4383926,
-    "ast_hash": "73d27b47719f9dbda1a18019e81ababf",
+    "mtime": 1798496432.6153169,
+    "seen": 1798496442.5312757,
+    "ast_hash": "22d288f9b47547da8b06aacd8daf078d",
     "semantic_hash": ""
   },
   ".claude/rule-backups-2026-10-15-title-case/caption-brevity.md": {
@@ -1524,9 +1524,9 @@
     "semantic_hash": ""
   },
   ".claude/sessions.md": {
-    "mtime": 1798487518.3014913,
-    "seen": 1798487565.3834069,
-    "ast_hash": "9ffc5c6bd51327853fffc228d8021b50",
+    "mtime": 1798496432.615084,
+    "seen": 1798496442.5314066,
+    "ast_hash": "e8e7ebf7fd3c709636124a6336075395",
     "semantic_hash": ""
   },
   ".claude/tasks.md": {
@@ -1566,9 +1566,9 @@
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1798487159.942004,
-    "seen": 1798487346.438438,
-    "ast_hash": "bcd0455b34e632e37e7b732b8f9b2b5a",
+    "mtime": 1798496432.612939,
+    "seen": 1798496442.531432,
+    "ast_hash": "97f4ccbf928478e2a6b52dc3cd5349d9",
     "semantic_hash": ""
   },
   "agents_library/knowledge_bases/data-quality-polyglot-persistence/data_quality_and_polyglot_persistence.md": {
@@ -1614,9 +1614,9 @@
     "semantic_hash": ""
   },
   "docs/TODO.md": {
-    "mtime": 1798487200.2448452,
-    "seen": 1798487346.4384453,
-    "ast_hash": "620a715421b9451ec712fad5df403214",
+    "mtime": 1798496432.6136515,
+    "seen": 1798496442.5314586,
+    "ast_hash": "52562e4d7346161e0d39c8cf23d91318",
     "semantic_hash": ""
   },
   "docs/architecture/architecture-overview.md": {
@@ -1644,9 +1644,9 @@
     "semantic_hash": ""
   },
   "docs/development/changelog.md": {
-    "mtime": 1798487191.4611638,
-    "seen": 1798487346.438451,
-    "ast_hash": "a3a768ed4b5175ef98b4d3be39f2b590",
+    "mtime": 1798496432.614689,
+    "seen": 1798496442.5314746,
+    "ast_hash": "f42c525cd2e09056c04c9778eb9fcc55",
     "semantic_hash": ""
   },
   "docs/development/diagnostics.md": {
@@ -1941,6 +1941,30 @@
     "mtime": 1785744389.9419706,
     "seen": 1798487346.4426613,
     "ast_hash": "9960a24288958394ac50e57ff638b036",
+    "semantic_hash": ""
+  },
+  "site/agents/symphysis-test-agent/did.json": {
+    "mtime": 1798496429.4913568,
+    "seen": 1798496442.5306609,
+    "ast_hash": "2938afdd4aa70ec87265da7b36b85632",
+    "semantic_hash": ""
+  },
+  "src/symphysis/identity/did_web.py": {
+    "mtime": 1798496366.9836662,
+    "seen": 1798496442.5307233,
+    "ast_hash": "655b77a74a36049e0a7c8ae9214f16f7",
+    "semantic_hash": ""
+  },
+  "tests/test_did_web.py": {
+    "mtime": 1798496367.018667,
+    "seen": 1798496442.5309942,
+    "ast_hash": "0103b4ff2d6878889e9a9113b616ab1f",
+    "semantic_hash": ""
+  },
+  ".github/workflows/pages.yml": {
+    "mtime": 1798496423.0149915,
+    "seen": 1798496442.5314157,
+    "ast_hash": "37b31b7ec0628365eaa8a077486ae7e7",
     "semantic_hash": ""
   }
 }
