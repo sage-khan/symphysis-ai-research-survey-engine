@@ -260,10 +260,12 @@ def run_survey(
                 survey_description=survey.description,
                 escalation=survey.escalation,
             )
+            if should_stop() and not run.accepted:  # cut off, which is not the same as giving no valid answer
+                raise RunStopped("the run was stopped before this agent had answered")
         except (ProviderError, PermissionError_, AgentCardError, OpenManusProviderError, QuestionnaireError, OSError, ValueError) as exc:
             # Answers from an earlier run stay on disk; this marks them as not part of the latest one.
             (storage.agent_dir(card.agent_id) / SKIPPED_FILENAME).write_text(
-                json.dumps({"reason": f"{type(exc).__name__}: {exc}"}), encoding="utf-8")
+                json.dumps({"reason": str(exc) if isinstance(exc, RunStopped) else f"{type(exc).__name__}: {exc}"}), encoding="utf-8")
             storage.notify(card.agent_id, "skipped", str(exc))
             return {"payloads": [], "skipped": f"[{card.agent_id}] {type(exc).__name__}: {exc}"}
         agent_dir = storage.agent_dir(card.agent_id)
@@ -317,7 +319,7 @@ def run_survey(
             per_agent_detail.append(detail)
 
     if should_stop():
-        raise RunStopped(f"The run was stopped. {len(agent_payloads)} finished answer sets are kept; run again with resume to continue.")
+        raise RunStopped(f"The run was stopped. {len(agent_payloads)} finished questionnaires or judgements are kept. Continue the run to do the rest.")
 
     if skipped_notices:
         print("Skipped agents (misconfigured or uncredentialed):")

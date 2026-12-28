@@ -51,6 +51,16 @@ def _items(raw: Any, prefix: str) -> List[Dict[str, str]]:
     return out
 
 
+def with_codes(draft: Dict[str, Any]) -> Dict[str, Any]:
+    """A draft someone still has to edit: options and rows get the shape of a
+    saved questionnaire, and faults stay for the editor to show."""
+    for q in draft.get("questions", []):
+        for key, prefix in (("options", "A"), ("rows", "R")):
+            if q.get(key):
+                q[key] = _items(q[key], prefix)
+    return draft
+
+
 def _duplicates(values: List[str]) -> List[str]:
     return sorted({v for v in values if values.count(v) > 1})
 

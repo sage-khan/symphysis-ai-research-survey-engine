@@ -21,16 +21,16 @@ from ..analytics import compute_analytics
 from ..paths import SURVEYS_ROOT, survey_dir
 
 from symphysis.intake import MAX_BYTES, IntakeError, read_survey  # noqa: E402 - `paths` puts src/ on the path
-from symphysis.questionnaire import QuestionnaireError, normalise  # noqa: E402
+from symphysis.questionnaire import QuestionnaireError, normalise, with_codes  # noqa: E402
 
 router = APIRouter(prefix="/api/surveys", tags=["surveys"])
 
-_ID_RE = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$")
+_ID_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,99}\Z")  # no slash and no leading dot, so an id stays inside its folder
 
 
 def _safe_id(value: str, kind: str = "id") -> str:
     if not _ID_RE.match(value):
-        raise HTTPException(400, f"Invalid {kind}: {value!r}. Use letters, digits, '-', '_' only.")
+        raise HTTPException(400, f"Invalid {kind}: {value!r}. Use letters, digits, '-', '_' and '.', starting with a letter or digit.")
     return value
 
 
@@ -97,13 +97,19 @@ def get_survey(survey_id: str) -> Dict[str, Any]:
     return {**data, "run_status": runs.get_status(survey_id)}
 
 
+def _editable(draft: Dict[str, Any]) -> Dict[str, Any]:
+    if draft.get("questionnaire"):
+        with_codes(draft["questionnaire"])
+    return draft
+
+
 @router.post("/parse")
 async def parse_document(file: UploadFile = File(...)) -> Dict[str, Any]:
     """Reads the document; nothing is saved. The person checks the questions
     and sends them to POST /api/surveys."""
     data = await file.read(MAX_BYTES + 1)
     try:
-        return read_survey(file.filename or "", data)
+        return _editable(read_survey(file.filename or "", data))
     except IntakeError as exc:
         raise HTTPException(400, str(exc)) from exc
 
@@ -122,7 +128,7 @@ def parse_with_model(body: ReadWithModelIn) -> Dict[str, Any]:
     from symphysis.providers import ProviderError, get_provider
 
     try:
-        return read_with_model(body.text, get_provider(body.provider), body.model)
+        return _editable(read_with_model(body.text, get_provider(body.provider), body.model))
     except IntakeError as exc:
         raise HTTPException(422, str(exc)) from exc
     except ProviderError as exc:

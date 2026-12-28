@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../api.js";
+import { ConfirmButton } from "./ui.jsx";
 
 // Reusable, named domain-knowledge bases: upload files once here, then
 // paste the resulting corpus_path into any agent's RAG corpus field (see
@@ -46,7 +47,6 @@ export default function KnowledgeBasesTab() {
   }
 
   async function handleDelete(kbId) {
-    if (!confirm(`Delete knowledge base "${kbId}" and every file in it? Any agent currently pointed at this corpus_path will lose its reference material.`)) return;
     await api.deleteKnowledgeBase(kbId);
     refresh();
   }
@@ -135,9 +135,7 @@ export default function KnowledgeBasesTab() {
               <button className="btn" onClick={() => triggerUpload(kb.id)} style={{ marginRight: 6 }}>
                 Upload file
               </button>
-              <button className="btn btn-danger" onClick={() => handleDelete(kb.id)}>
-                Delete
-              </button>
+              <ConfirmButton onConfirm={() => handleDelete(kb.id)} />
             </div>
           </div>
           <div className="mono-dim" style={{ marginBottom: 8, display: "flex", alignItems: "center", gap: 8 }}>
@@ -160,9 +158,7 @@ export default function KnowledgeBasesTab() {
                   <td>{f.filename}</td>
                   <td className="mono-dim">{f.size_bytes.toLocaleString()} bytes</td>
                   <td style={{ textAlign: "right" }}>
-                    <button className="btn btn-danger" onClick={() => handleDeleteFile(kb.id, f.filename)}>
-                      Delete
-                    </button>
+                    <ConfirmButton onConfirm={() => handleDeleteFile(kb.id, f.filename)} />
                   </td>
                 </tr>
               ))}

@@ -16,7 +16,7 @@ from ..paths import CONFIG_DIR, survey_dir
 
 router = APIRouter(prefix="/api", tags=["agents"])
 
-_ID_RE = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$")
+_ID_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,99}\Z")  # no slash and no leading dot, so an id stays inside its folder
 KNOWN_PROVIDERS = ["ollama", "anthropic", "openai", "openrouter", "groq", "gemini", "xai", "manual"]
 DEFAULT_PROMPT_TEMPLATE = str((CONFIG_DIR / "prompts" / "survey_expert_system.txt").resolve())
 
@@ -40,7 +40,7 @@ def _default_denylist() -> List[str]:
 
 def _safe_id(value: str, kind: str = "id") -> str:
     if not _ID_RE.match(value):
-        raise HTTPException(400, f"Invalid {kind}: {value!r}. Use letters, digits, '-', '_' only.")
+        raise HTTPException(400, f"Invalid {kind}: {value!r}. Use letters, digits, '-', '_' and '.', starting with a letter or digit.")
     return value
 
 
@@ -91,6 +91,7 @@ class PermissionsIn(BaseModel):
 
 
 class HarnessIn(BaseModel):
+    own_view_first: bool = True
     review: bool = True
     section_size: int = Field(default=8, ge=1, le=50)
     max_tool_calls: int = Field(default=6, ge=0, le=50)

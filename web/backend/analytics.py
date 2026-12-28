@@ -108,6 +108,10 @@ def compute_analytics(survey_dir: Path, is_running: bool = False) -> Dict[str, A
             entry["status"] = "contributed"
             counts["contributed"] += 1
             entry["agreement"], entry["usage"] = result.get("agreement"), result.get("usage")
+            repeats = card.get("sampling", {}).get("repeats", 1)
+            entry["complete"] = len(accepted) >= repeats
+            if not entry["complete"]:
+                entry["detail"] = f"{len(accepted)} of {repeats} repeats have a valid answer"
             for i, payload in enumerate(accepted if "answers" not in accepted[0] else []):
                 entry["samples"].append(
                     {

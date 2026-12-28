@@ -15,7 +15,8 @@ async function request(path, options = {}) {
     let detail = resp.statusText;
     try {
       const data = await resp.json();
-      detail = data.detail || JSON.stringify(data);
+      // FastAPI reports a refused form as a list of {loc, msg}
+      detail = Array.isArray(data.detail) ? data.detail.map((d) => `${d.loc.slice(1).join(".")}: ${d.msg}`).join("\n") : data.detail || JSON.stringify(data);
     } catch {
       // response wasn't JSON, keep statusText
     }
@@ -39,7 +40,15 @@ export const api = {
     form.append("file", file);
     return request("/api/surveys/parse", { method: "POST", body: form });
   },
-  runSurvey: (id) => request(`/api/surveys/${id}/run`, { method: "POST" }),
+  parseWithModel: (text, provider, model) =>
+    request("/api/surveys/parse-with-model", { method: "POST", body: JSON.stringify({ text, provider, model }) }),
+  saveQuestionnaire: (id, body) => request(`/api/surveys/${id}/questionnaire`, { method: "PUT", body: JSON.stringify(body) }),
+  runSurvey: (id, resume = false) => request(`/api/surveys/${id}/run?resume=${resume}`, { method: "POST" }),
+  stopSurvey: (id) => request(`/api/surveys/${id}/stop`, { method: "POST" }),
+  csvUrl: (id) => `${BASE}/api/surveys/${id}/responses.csv`,
+  getIdentities: (id) => request(`/api/surveys/${id}/identities`),
+  signAgent: (id, agentId) => request(`/api/surveys/${id}/agents/${agentId}/sign`, { method: "POST" }),
+  rotateKey: (id, agentId) => request(`/api/surveys/${id}/agents/${agentId}/rotate-key`, { method: "POST" }),
   runStatus: (id) => request(`/api/surveys/${id}/run-status`),
   preflight: (id) => request(`/api/surveys/${id}/preflight`),
   getResults: (id) => request(`/api/surveys/${id}/results`),

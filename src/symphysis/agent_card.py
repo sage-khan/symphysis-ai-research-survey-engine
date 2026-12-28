@@ -102,6 +102,7 @@ class GuardrailsSpec:
 class HarnessSpec:
     """How the `expert` runtime (runtime/expert.py) works for this agent."""
 
+    own_view_first: bool = True  # answer once before seeing evidence, then weigh the evidence
     review: bool = True          # a separate reader checks the answers before they count
     section_size: int = 8        # most questions put to the model at once
     max_tool_calls: int = 6      # searches the model may start per section

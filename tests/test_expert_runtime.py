@@ -31,14 +31,15 @@ class Script:
     """Answers by phase: the phase is recognised from the prompt. A list is
     used up in order, and its last item repeats."""
 
-    def __init__(self, answer, repair=(), review='{"issues": []}', revise=(), research=None):
-        self.q = {"answer": list(answer), "repair": list(repair), "review": [review], "revise": list(revise), "research": list(research or ["READY"])}
+    def __init__(self, answer, repair=(), review='{"issues": []}', revise=(), research=None, first=False):
+        self.first = first  # whether the script expects a first view before the evidence
+        self.q = {"first": [answer[-1]], "answer": list(answer), "repair": list(repair), "review": [review], "revise": list(revise), "research": list(research or ["READY"])}
         self.seen = []
 
     def complete(self, messages, **kw):
         last = str(messages[-1]["content"])
         phase = ("research" if kw.get("tools") else "review" if "You check survey answers" in messages[0]["content"]
-                 else "repair" if last.startswith("Some answers") else "revise" if last.startswith("A reader") else "answer")
+                 else "repair" if last.startswith("Some answers") else "revise" if last.startswith("A reader") else "answer" if last.startswith("Now read") or not self.first else "first")
         self.seen.append((phase, [dict(m) for m in messages], kw))
         queue = self.q[phase]
         out = queue.pop(0) if len(queue) > 1 else queue[0]
@@ -64,7 +65,7 @@ def make(tmp_path, monkeypatch, script, *, knowledge=None, repeats=1, agents=("a
     for a in agents:
         new_card(a, "Site engineer", "You run sites.", str(prompt), ModelSpec("ollama", "m"), instrument="questionnaire", rag=RagSpec(),
                  sampling=SamplingSpec(repeats=repeats, max_retries_on_malformed=2), runtime_backend=card.get("runtime", "expert"), qa_precheck=False,
-                 permissions=PermissionsSpec(**card.get("permissions", {})), harness=HarnessSpec(**card.get("harness", {})),
+                 permissions=PermissionsSpec(**card.get("permissions", {})), harness=HarnessSpec(**{"own_view_first": script.first, **card.get("harness", {})}),
                  guardrails=GuardrailsSpec(denylist_patterns=["ignore previous instructions"])).write(tmp_path / "agents" / f"{a}.json")
     monkeypatch.setattr("symphysis.agent.get_provider", lambda name: script)
     return load_survey_config(tmp_path)
@@ -258,3 +259,14 @@ def test_an_objection_that_only_repeats_the_fault_list_is_ignored(tmp_path, monk
     s = Script([GOOD], review='{"issues": [{"question": "trust", "fault": "The answer misreads the question."}]}', revise=[reply(trust=entry(1))])
     run_survey(make(tmp_path, monkeypatch, s))
     assert "revise" not in s.phases()
+
+
+def test_own_view_comes_before_the_evidence_and_both_are_kept(tmp_path, monkeypatch):
+    s = Script([reply(use=entry("Y"), trust=entry(2, sources=["E1"]))], first=True)
+    s.q["first"] = [GOOD]
+    run_survey(make(tmp_path, monkeypatch, s, knowledge="Sensor data drift guide."))
+    assert s.phases() == ["research", "first", "answer", "review"]
+    first = next(m for p, m, _ in s.seen if p == "first")
+    assert "drift guide" not in json.dumps(first)
+    weighed = log(tmp_path, "evidence_weighed")[0]
+    assert (weighed["before"]["trust"]["answer"], weighed["after"]["trust"]["answer"], weighed["answers_changed"]) == (4, 2, ["trust"])

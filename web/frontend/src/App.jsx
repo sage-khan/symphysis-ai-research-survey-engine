@@ -1,84 +1,36 @@
-import { useState } from "react";
-import SurveysPage from "./pages/SurveysPage.jsx";
-import SurveyDetailPage from "./pages/SurveyDetailPage.jsx";
+import { useEffect, useState } from "react";
 import AgentLibraryPage from "./pages/AgentLibraryPage.jsx";
+import NewSurveyPage from "./pages/NewSurveyPage.jsx";
 import SettingsPage from "./pages/SettingsPage.jsx";
+import SurveyDetailPage from "./pages/SurveyDetailPage.jsx";
+import SurveysPage from "./pages/SurveysPage.jsx";
 
-const NAV = [
-  { key: "surveys", label: "Surveys" },
-  { key: "library", label: "Agent Library" },
-  { key: "settings", label: "Settings" },
-];
+const NAV = [["surveys", "Surveys"], ["agents", "Agents"], ["settings", "Settings"]];
+const route = () => window.location.hash.replace(/^#\/?/, "").split("/").filter(Boolean).map(decodeURIComponent);
 
 export default function App() {
-  const [page, setPage] = useState("surveys"); // "surveys" | "settings"
-  const [selectedSurvey, setSelectedSurvey] = useState(null);
+  const [[page = "surveys", id, tab], setPath] = useState(route);
+  useEffect(() => {
+    const update = () => setPath(route());
+    window.addEventListener("hashchange", update);
+    return () => window.removeEventListener("hashchange", update);
+  }, []);
+  const section = page === "new" ? "surveys" : page;
 
   return (
-    <div className="app-shell" style={{ display: "flex", minHeight: "100vh" }}>
-      <aside
-        className="app-side"
-        style={{
-          width: 220,
-          flexShrink: 0,
-          borderRight: "1px solid var(--border)",
-          background: "var(--bg-raised)",
-          padding: "28px 20px",
-          position: "sticky",
-          top: 0,
-          height: "100vh",
-        }}
-      >
-        <div style={{ marginBottom: 40 }}>
-          <div style={{ fontFamily: "var(--font-display)", fontSize: 26, fontWeight: 700, color: "var(--amber)" }}>
-            Symphysis
-          </div>
-          <div className="mono-dim" style={{ marginTop: 2 }}>AI Research Survey Engine</div>
-        </div>
-
-        <nav>
-          {NAV.map((item) => {
-            const active = page === item.key && (item.key !== "surveys" || !selectedSurvey);
-            return (
-              <button
-                key={item.key}
-                onClick={() => {
-                  setPage(item.key);
-                  setSelectedSurvey(null);
-                }}
-                className="btn"
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  width: "100%",
-                  justifyContent: "flex-start",
-                  marginBottom: 6,
-                  border: "none",
-                  background: active ? "var(--bg-panel)" : "transparent",
-                  color: active ? "var(--amber)" : "var(--text-dim)",
-                }}
-              >
-                {item.label}
-              </button>
-            );
-          })}
+    <div className="app-shell">
+      <aside className="app-side">
+        <a className="app-brand" href="#/surveys">Symphysis</a>
+        <nav aria-label="Main">
+          {NAV.map(([key, label]) => <a key={key} href={`#/${key}`} aria-current={section === key ? "page" : undefined}>{label}</a>)}
         </nav>
-
-        <div className="app-version" style={{ position: "absolute", bottom: 24, left: 20, right: 20 }}>
-          <div className="mono-dim" style={{ letterSpacing: "0.04em" }}>v0.1.0 · control panel</div>
-        </div>
       </aside>
-
-      <main className="app-main" style={{ flex: 1, minWidth: 0, padding: "32px 40px", maxWidth: 1400 }}>
-        {page === "settings" ? (
-          <SettingsPage />
-        ) : page === "library" ? (
-          <AgentLibraryPage />
-        ) : selectedSurvey ? (
-          <SurveyDetailPage surveyId={selectedSurvey} onBack={() => setSelectedSurvey(null)} />
-        ) : (
-          <SurveysPage onOpenSurvey={setSelectedSurvey} />
-        )}
+      <main className="app-main">
+        {page === "settings" ? <SettingsPage />
+          : page === "agents" ? <AgentLibraryPage />
+          : page === "new" ? <NewSurveyPage />
+          : id ? <SurveyDetailPage key={id} surveyId={id} tab={tab} />
+          : <SurveysPage />}
       </main>
     </div>
   );

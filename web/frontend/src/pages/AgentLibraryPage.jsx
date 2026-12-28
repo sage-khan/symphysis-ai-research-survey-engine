@@ -2,11 +2,8 @@ import { useEffect, useState } from "react";
 import { api } from "../api.js";
 import AgentForm from "../components/AgentForm.jsx";
 import KnowledgeBasesTab from "../components/KnowledgeBasesTab.jsx";
-
-function shortDid(did) {
-  if (!did) return "";
-  return did.length > 28 ? `${did.slice(0, 20)}…${did.slice(-6)}` : did;
-}
+import { RUNTIME } from "../components/PanelTab.jsx";
+import { ConfirmButton } from "../components/ui.jsx";
 
 export default function AgentLibraryPage() {
   const [tab, setTab] = useState("agents"); // "agents" | "knowledge-bases"
@@ -33,37 +30,23 @@ export default function AgentLibraryPage() {
   }, []);
 
   async function handleDelete(agentId) {
-    if (!confirm(`Delete library agent "${agentId}"? This does not affect any survey it's already been assigned to.`)) return;
-    await api.deleteLibraryAgent(agentId);
+    try {
+      await api.deleteLibraryAgent(agentId);
+    } catch (err) {
+      setLoadError(err.message);
+      return;
+    }
     refresh();
   }
 
   return (
     <div>
       <div style={{ marginBottom: 20 }}>
-        <h1>Agent Library</h1>
+        <h1>Agents</h1>
       </div>
 
-      <div style={{ display: "flex", gap: 8, marginBottom: 24, borderBottom: "1px solid var(--border)" }}>
-        {[
-          { key: "agents", label: "Agents" },
-          { key: "knowledge-bases", label: "Knowledge Bases" },
-        ].map((t) => (
-          <button
-            key={t.key}
-            className="btn"
-            onClick={() => setTab(t.key)}
-            style={{
-              border: "none",
-              borderBottom: tab === t.key ? "2px solid var(--amber)" : "2px solid transparent",
-              borderRadius: 0,
-              color: tab === t.key ? "var(--amber)" : "var(--text-dim)",
-              paddingBottom: 10,
-            }}
-          >
-            {t.label}
-          </button>
-        ))}
+      <div className="tabs" role="tablist" style={{ marginBottom: 24 }}>
+        {[["agents", "Library"], ["knowledge-bases", "Knowledge"]].map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{l}</button>)}
       </div>
 
       {tab === "knowledge-bases" ? (
@@ -73,8 +56,7 @@ export default function AgentLibraryPage() {
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 28 }}>
         {loadError ? <div style={{ color: "var(--red)" }} role="alert">{loadError}</div> : (
         <div className="mono-dim">
-          {agents.length} reusable agent{agents.length === 1 ? "" : "s"}: assign any of these to a survey from
-          that survey's Agents tab, or create new ones here
+          Agents you can add to any survey, from its Panel tab.
         </div>)}
         <button
           className="btn btn-primary"
@@ -83,12 +65,13 @@ export default function AgentLibraryPage() {
             setShowForm(true);
           }}
         >
-          + New agent
+          New agent
         </button>
       </div>
 
       {showForm && (
         <AgentForm
+          key={editing?.agent_id}
           scope="library"
           existing={editing}
           onSaved={() => {
@@ -103,36 +86,19 @@ export default function AgentLibraryPage() {
         <table>
           <thead>
             <tr>
-              <th>Display name</th>
-              <th>Agent</th>
-              <th>Role / expertise</th>
-              <th>Provider / Model</th>
-              <th>RAG</th>
-              <th>Tools</th>
-              <th>DID</th>
+<th>Agent</th><th>Model</th><th>Works</th>
               <th />
             </tr>
           </thead>
           <tbody>
             {agents.map((a) => (
               <tr key={a.agent_id}>
-                <td>{a.display_name || <span className="mono-dim">-</span>}</td>
-                <td>{a.agent_id}</td>
-                <td>
-                  {a.role}
-                  {a.expertise && <div className="mono-dim">{a.expertise}</div>}
-                </td>
-                <td>
-                  {a.provider}/{a.model}
-                </td>
-                <td>{a.rag_enabled ? "yes" : "-"}</td>
-                <td>{a.tools && a.tools.length ? a.tools.join(", ") : "-"}</td>
-                <td className="mono-dim" title={a.did}>
-                  {shortDid(a.did)}
-                </td>
+                <td><strong>{a.display_name || a.role}</strong>{a.expertise && <div className="dim">{a.expertise}</div>}</td>
+                <td className="mono">{a.provider}/{a.model}</td>
+                <td>{RUNTIME[a.runtime_backend] || a.runtime_backend}</td>
                 <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
                   <button
-                    className="btn"
+                    className="btn btn-quiet"
                     onClick={async () => {
                       setEditing(await api.getLibraryAgent(a.agent_id));
                       setShowForm(true);
@@ -141,18 +107,13 @@ export default function AgentLibraryPage() {
                   >
                     Edit
                   </button>
-                  <button className="btn btn-danger" onClick={() => handleDelete(a.agent_id)}>
-                    Delete
-                  </button>
+                  <ConfirmButton onConfirm={() => handleDelete(a.agent_id)} />
                 </td>
               </tr>
             ))}
             {!loading && !loadError && agents.length === 0 && (
               <tr>
-                <td colSpan={8} className="mono-dim">
-                  No library agents yet. Create one, or add one from an existing survey's Agents tab
-                  (not yet supported; library agents currently start here).
-                </td>
+                <td colSpan={4} className="dim">No agents yet.</td>
               </tr>
             )}
           </tbody>

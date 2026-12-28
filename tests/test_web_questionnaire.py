@@ -42,7 +42,8 @@ def wait(client, *states):
 
 def test_from_document_to_results(client, monkeypatch):
     parsed = client.post("/api/surveys/parse", files={"file": ("q.txt", b"1. Do you trust sensor logs?\n- Yes\n- No\n")}).json()
-    assert parsed["questionnaire"]["questions"][0]["type"] == "single"
+    first = parsed["questionnaire"]["questions"][0]
+    assert (first["type"], first["options"][1]) == ("single", {"code": "A2", "label": "No"})  # the editor needs codes
     assert client.post("/api/surveys/parse", files={"file": ("q.exe", b"x")}).status_code == 400
 
     bad = client.post("/api/surveys", json={**SURVEY, "questionnaire": {"questions": [{"text": "x", "type": "single"}]}})
@@ -103,7 +104,7 @@ def test_stop_then_resume(client, monkeypatch):
     assert client.delete("/api/surveys/s1").status_code == 409
     assert client.post("/api/surveys/s1/stop").json()["stopping"]
     hold.set()
-    assert "resume" in wait(client, "stopped")["message"]
+    assert "Continue" in wait(client, "stopped")["message"]
     client.post("/api/surveys/s1/run?resume=true")
     status = wait(client, "complete")
     assert status["agents"]["a1"]["detail"] == "kept from the earlier run" and status["agents"]["a2"]["detail"].startswith("1 of 1")
@@ -159,3 +160,10 @@ def test_word_file_can_be_uploaded_as_knowledge(client, tmp_path):
     resp = client.post("/api/surveys/s1/knowledge", files={"file": ("note.docx", buf.getvalue())})
     assert resp.status_code == 200, resp.text
     assert "drift" in (tmp_path / "surveys" / "s1" / "knowledge_repo" / "note.md").read_text()
+
+
+def test_survey_ids_may_hold_a_dot_but_never_leave_the_folder(client):
+    assert client.post("/api/surveys", json={**SURVEY, "id": "panel-llama3.1-8b"}).status_code == 200
+    assert client.get("/api/surveys/panel-llama3.1-8b").status_code == 200
+    for bad in ("..", ".hidden", "a/b", "a\n"):
+        assert client.post("/api/surveys", json={**SURVEY, "id": bad}).status_code == 400

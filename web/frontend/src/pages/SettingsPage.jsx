@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "../api.js";
+import { ConfirmButton } from "../components/ui.jsx";
 
 const API_PROVIDERS = [
   { key: "anthropic", label: "Anthropic (Claude)" },
@@ -72,7 +73,6 @@ function OllamaEndpointSettings() {
   }
 
   async function handleDeletePreset(key) {
-    if (!confirm(`Remove saved endpoint "${key}"?`)) return;
     const remaining = await api.deletePreset(key);
     setPresets(remaining);
     if (mode === key) setMode("custom");
@@ -82,13 +82,9 @@ function OllamaEndpointSettings() {
 
   return (
     <div className="panel" style={{ padding: 24, maxWidth: 640, marginBottom: 24 }}>
-      <h3 style={{ marginBottom: 4 }}>Ollama endpoint</h3>
+      <h3 style={{ marginBottom: 4 }}>Local models</h3>
       <div className="mono-dim" style={{ marginBottom: 18 }}>
-        Everything else (guardrails, the Bayesian solve, storage, reporting) always runs on this
-        machine. Only the <code>provider: ollama</code> HTTP calls go wherever this points:
-        "Local" for Ollama running on this same machine, or save any remote host (your own server,
-        a lab machine, anything reachable) under a label of your choosing to keep LLM compute off
-        this machine while you iterate.
+        Where local models run, on this machine or on another one you can reach. Everything else stays here.
       </div>
 
       <div style={{ display: "flex", gap: 8, marginBottom: 18, flexWrap: "wrap" }}>
@@ -102,9 +98,7 @@ function OllamaEndpointSettings() {
               {key === "local" ? "Local" : key}
             </button>
             {key !== "local" && (
-              <button className="btn btn-danger" style={{ marginLeft: -1, padding: "8px 10px" }} onClick={() => handleDeletePreset(key)}>
-                ×
-              </button>
+              <ConfirmButton label="×" confirm="Remove" onConfirm={() => handleDeletePreset(key)} />
             )}
           </div>
         ))}
@@ -164,7 +158,7 @@ function OllamaEndpointSettings() {
         </button>
         {!isDirty && saved && (
           <span className="mono-dim" style={{ color: "var(--green)" }}>
-            Saved, active for the next run
+            Saved
           </span>
         )}
       </div>
@@ -319,16 +313,13 @@ function ConfigSettings() {
 
   return (
     <div className="panel" style={{ padding: 24, maxWidth: 640, marginBottom: 24 }}>
-      <h3 style={{ marginBottom: 4 }}>Config: defaults for new agents</h3>
+      <h3 style={{ marginBottom: 4 }}>Defaults</h3>
       <div className="mono-dim" style={{ marginBottom: 18 }}>
-        Nothing here is hardcoded in the app: this is{" "}
-        <code>config/defaults.yaml</code>, editable here or by editing that
-        file directly. Changes apply to newly-created agents and providers;
-        existing agents keep whatever values their card already has.
+        Used when a new agent is made. Existing agents keep their own values. The file is <code>config/defaults.yaml</code>.
       </div>
 
-      <div className="mono-dim" style={{ marginBottom: 8, textTransform: "uppercase", letterSpacing: "0.04em" }}>
-        Hosted-provider base URLs
+      <div className="mono-dim" style={{ marginBottom: 8 }}>
+        Provider addresses
       </div>
       {BASE_URL_PROVIDERS.map((p) => (
         <label key={p.key} style={{ display: "block", marginBottom: 12 }}>
@@ -341,8 +332,8 @@ function ConfigSettings() {
         </label>
       ))}
 
-      <div className="mono-dim" style={{ margin: "18px 0 8px", textTransform: "uppercase", letterSpacing: "0.04em" }}>
-        Default model hyperparameters
+      <div className="mono-dim" style={{ margin: "18px 0 8px" }}>
+        Model
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 12, marginBottom: 18 }}>
         <label>
@@ -384,8 +375,8 @@ function ConfigSettings() {
         </label>
       </div>
 
-      <div className="mono-dim" style={{ marginBottom: 8, textTransform: "uppercase", letterSpacing: "0.04em" }}>
-        Default sampling
+      <div className="mono-dim" style={{ marginBottom: 8 }}>
+        Repeats
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 12, marginBottom: 18 }}>
         <label>
@@ -418,8 +409,8 @@ function ConfigSettings() {
         </label>
       </div>
 
-      <div className="mono-dim" style={{ marginBottom: 8, textTransform: "uppercase", letterSpacing: "0.04em" }}>
-        Default RAG
+      <div className="mono-dim" style={{ marginBottom: 8 }}>
+        Document search
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 12, marginBottom: 12 }}>
         <label>
@@ -459,8 +450,8 @@ function ConfigSettings() {
         />
       </label>
 
-      <div className="mono-dim" style={{ marginBottom: 8, textTransform: "uppercase", letterSpacing: "0.04em" }}>
-        Default guardrail denylist (one regex per line)
+      <div className="mono-dim" style={{ marginBottom: 8 }}>
+        Blocked patterns, one regular expression per line
       </div>
       <textarea
         value={(cfg.guardrail_default_denylist || []).join("\n")}
@@ -536,7 +527,7 @@ function RulesSettings() {
         </button>
         {saved === content && (
           <span className="mono-dim" style={{ color: "var(--green)" }}>
-            Saved, active for the next run
+            Saved
           </span>
         )}
       </div>
@@ -555,21 +546,14 @@ export default function SettingsPage() {
     <div>
       <div style={{ marginBottom: 28 }}>
         <h1>Settings</h1>
-        <div className="mono-dim" style={{ marginTop: 6 }}>
-          Where agents send their completions, local and hosted
-        </div>
       </div>
 
       <OllamaEndpointSettings />
       <ApiKeySettings
-        title="Hosted-provider API keys"
+        title="API keys"
         description={
           <>
-            Lets agents use hosted models (Claude, ChatGPT, OpenRouter, Groq, Gemini, Grok) in
-            addition to local Ollama models. Keys are stored on this machine only (gitignored,{" "}
-            <code>web/backend/data/llm_settings.json</code>), applied to the running process, and
-            never sent back to the browser once saved: only whether a key is currently set is
-            shown.
+            Stored on this machine only, in <code>web/backend/data/llm_settings.json</code>, which git ignores. A saved key is never shown again.
           </>
         }
         keyProviders={API_PROVIDERS}
@@ -577,14 +561,7 @@ export default function SettingsPage() {
       <div className="panel" style={{ padding: 24, maxWidth: 640, marginBottom: 24 }}>
         <h3 style={{ marginTop: 0 }}>Web search</h3>
         <div className="mono-dim">
-          Lets an agent with <code>web_search</code> in its Agent Card's tools look things up live
-          instead of relying only on its own training data or a static RAG corpus. Backed by two
-          self-hosted, open-source services, SearXNG (discovery) and Crawl4AI (extraction), no API
-          key needed: see <code>SEARXNG_BASE_URL</code> / <code>CRAWL4AI_BASE_URL</code> in{" "}
-          <code>.env.example</code> and the <code>searxng</code>/<code>crawl4ai</code> services in{" "}
-          <code>docker-compose.yml</code>. If either is unreachable or misconfigured, any agent
-          granted <code>web_search</code> proceeds without search results (logged, not fabricated)
-          rather than failing.
+          Runs on your own SearXNG and Crawl4AI servers, without an API key. Their addresses are <code>SEARXNG_BASE_URL</code> and <code>CRAWL4AI_BASE_URL</code> in <code>.env</code>. When they cannot be reached, agents go on without search results and the log says so.
         </div>
       </div>
       <ConfigSettings />

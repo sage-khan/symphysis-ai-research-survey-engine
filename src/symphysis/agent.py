@@ -485,7 +485,7 @@ class Agent:
             MeteredProvider(get_provider(model.provider), model.provider, self.budget),
             instrument=instrument, params=params, system=system, role=card.role,
             tools=build_registry(self) if model.provider != "manual" else {}, storage=self.storage, agent_id=card.agent_id,
-            spec=card.harness if chosen else replace(card.harness, review=False, max_tool_calls=0),
+            spec=card.harness if chosen else replace(card.harness, own_view_first=False, review=False, max_tool_calls=0),
             max_repairs=card.sampling.max_retries_on_malformed, denylist=card.guardrails.denylist_patterns,
             provider_name=model.provider, role_pack=role_packs.get_role_pack_text(card.role_pack) or "",
         )
