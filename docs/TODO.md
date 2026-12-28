@@ -72,7 +72,7 @@ the items are in `docs/planning/upgrade-review-2026-12-28.md`.
 - [x] F3 Each agent signs its own answers (hash of samples, prompt and model). This is Phase A of the provenance plan.
 - [x] F4 `symphysis verify` and key rotation, and the same checks in the UI.
 - [x] F5 Old seed-based cards still load, shown as "reproducible, not secret".
-- [x] F6 `did:web`: `symphysis publish-did` and an online check in `symphysis verify`, served from `site/` by GitHub Pages
+- [!] F6 `did:web`: built, waits for Pages to be switched on (Settings, Pages, Source "GitHub Actions"). `symphysis publish-did` and an online check in `symphysis verify`, served from `site/` by GitHub Pages
   (Dan, 2026-12-28; `veritas.ugr.es` is closed from outside the university). Not shown in the web interface yet.
 
 ### G. UI/UX

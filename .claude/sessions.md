@@ -9,10 +9,11 @@ don't need re-litigating in a future session.
 ## 2026-12-28 (evening): did:web through GitHub Pages
 
 Asked: another way to get `did:web` going without the university; then build it with GitHub Pages and publish a test agent.
-Done: `identity/did_web.py`, `symphysis publish-did`, online check in `verify`, `pages.yml`, tests, docs. Published
+Done: `identity/did_web.py`, `symphysis publish-did`, online check in `verify`, `pages.yml`, tests, docs. Ready, not online yet:
 `did:web:sage-khan.github.io:symphysis-ai-research-survey-engine:agents:symphysis-test-agent`. Its card is on the laptop in
 `~/.symphysis/did-web-test`, its key in the key store.
-Open: showing the web identity in the interface, if wanted.
+Open: Dan switches Pages on (Settings, Pages, Source "GitHub Actions"; the laptop token may not), then run `pages.yml` again
+and `symphysis verify ~/.symphysis/did-web-test`. Later: showing the web identity in the interface, if wanted.
 
 ---
 

@@ -8,7 +8,8 @@ are tracked separately in `diagnostics.md`.
 
 - `symphysis publish-did` writes an agent's public key into `site/agents/<id>/did.json` and names the `did:web` in its signed
   card. `symphysis verify` looks it up online and fails if the key differs; `--offline` skips the lookup.
-- `.github/workflows/pages.yml` serves `site/`, and only that folder, on GitHub Pages. One test agent is published.
+- `.github/workflows/pages.yml` serves `site/`, and only that folder, on GitHub Pages, once Pages is
+  switched on in the repository settings. One test agent is ready in it.
 - Refused: a key made from a published seed, a name that belongs to another agent's key, an agent that already has answers.
 - Cards without a `did:web` are written exactly as before.
 
