@@ -117,26 +117,21 @@ start both) is how to create a survey through a form instead of hand
 editing YAML, add agents from the reusable Agent Library instead of
 writing a new JSON file every time, and watch a run's live progress.
 
-1. **Surveys -> New survey**: describe the survey in plain language or
-   upload a document; the concept-driven proposer drafts a title,
-   description, and dimension list for review before anything is created.
-2. **Agent Library -> Knowledge Bases tab -> New knowledge base**: give it
-   an id and a name, then **Upload file** to add real reference material
-   (`.md`/`.txt` directly, `.pdf`/`.docx` converted to `.md` on upload).
-   This is the reusable alternative to giving every agent its own,
-   one-off corpus.
-3. **Agent Library -> Agents tab -> + New agent**, or a survey's own Agents
-   tab: fill in role, model, and check "RAG-augmented"; the knowledge base
-   created in step 2 now appears in a dropdown, and selecting it sets
-   that agent's corpus path (and the matching permission scope) to the
-   same directory, no re-upload needed.
-4. **Run survey**: while it runs, the page shows a live progress panel
-   (percentage of agents attempted, a status chip per agent) rather than
-   only a spinner.
-5. **Results / Analytics tabs**: the solved report and charts once
-   complete, and, at any point, a full accounting of who contributed,
-   who didn't, and why, derived entirely from what's actually on disk
-   (see "Analytics: who said what" in the README).
+1. **Surveys -> New survey**: choose a document (PDF, Word, Markdown, text or
+   LimeSurvey `.lss`), describe the study for a model to draft, or write the
+   questions by hand. Check every question, its type and its options, then
+   create the survey.
+2. **Agents -> Knowledge -> New knowledge base** (optional): give it a name
+   and upload files. Several agents can use the same one.
+3. **Panel**: add an agent, take one from the library, or let a model propose
+   a panel. The description matters most: say what this person decides, on
+   what kind of project, and what goes wrong for them. For step 2's files,
+   turn on "Own documents" and choose the knowledge base.
+4. **Knowledge** (optional): files and rules for every agent of this survey.
+5. **Run**: the page shows what each agent is doing. Stop keeps finished
+   agents, and Continue does the rest.
+6. **Results**: the answers per question with every reason, or the weights
+   with their charts. The Run tab lists who took part, who did not, and why.
 
 ## Where to go next
 

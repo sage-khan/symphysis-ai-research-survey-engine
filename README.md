@@ -1,7 +1,7 @@
 # Symphysis: AI Research Survey Engine
 
 Symphysis is a trust-first, local-first, secure AI survey agent engine: a
-way to run rigorous expert-elicitation surveys (e.g. Best-Worst Method, the
+way to run ordinary questionnaires and rigorous expert-elicitation surveys (e.g. Best-Worst Method, the
 Analytic Hierarchy Process, Delphi Method and multi-level hierarchical variants) against
 a panel of individually configured AI agents, alongside or in place of a
 human panel. Every agent is fully specified by one portable Agent Card, so
@@ -35,14 +35,15 @@ for how to set up a development environment and submit a pull request.
 1. **Spawns agents from a portable Agent Card.** Every agent is fully
    defined by one JSON file (`surveys/<id>/agents/<agent-id>.json`): a real
    `did:key` identity, role, model + hyperparameters, RAG corpus (if any),
-   sampling policy, tools, permissions (which data paths and providers it
-   may use), and guardrails (denylist patterns). Give someone this file
-   (plus the shared DID seed, for a reproducible identity) and they can
-   respawn an identical agent anywhere, without reading this app's source.
-   See "The Agent Card" below.
+   sampling policy, tools, limits, permissions (which data paths, websites
+   and providers it may use), and guardrails (denylist patterns). The card
+   is signed by the agent's own key, and a card changed after signing is
+   refused at run time. See "The Agent Card" below.
 2. **Runs an instrument against each agent.** The instrument owns the prompt
    construction and response schema; agents don't know or care which
-   instrument they're completing. `bwm` (Best-Worst Method), `ahp`
+   instrument they're completing. `questionnaire` (choices, scales, tables,
+   rankings, numbers and open answers, read from a PDF, Word, Markdown, text
+   or LimeSurvey file), `bwm` (Best-Worst Method), `ahp`
    (Analytic Hierarchy Process), and `hierarchical_bwm` (several BWM
    comparisons in one response, for a criteria tree rather than a flat
    list, see "Hierarchical BWM" below) are all implemented, selected per
@@ -54,13 +55,14 @@ for how to set up a development environment and submit a pull request.
 3. **Enforces permissions, not just documents them.** A RAG-enabled agent's
    `corpus_path` must match one of its card's `permissions.data_scopes`
    globs or the agent refuses to start; its provider must be in
-   `permissions.allowed_providers`. See `permissions.py`.
-4. **Applies guardrails.** Every response is schema-validated and
-   rejected/re-sampled on malformed output; a denylist regex scan catches
-   prompt-injection markers or secret-shaped strings even in otherwise
-   well-formed output; every agent is sampled multiple times (never a
-   single completion treated as ground truth); every raw model completion
-   (not just the parsed answer) is logged for audit.
+   `permissions.allowed_providers`. See `policy/engine.py`.
+4. **Works like an expert, with limits.** With `runtime_backend: "expert"`
+   an agent first answers from its own field, then looks up evidence and
+   decides what that changes. Faulty answers go back to it with the exact
+   fault, a second conversation reviews the reasons, and it stops at its
+   limits for time, tokens and cost. See "The expert runtime" below. Every
+   reply, on every runtime, is checked against the schema and the denylist,
+   every agent answers several times, and every raw reply is logged.
 5. **Supports models with no API.** A `provider: manual` agent (e.g. the
    Gemini or GPT web chat UI, which Dan has no API key for) writes out the
    exact prompt to paste into that chat, waits for the pasted-back reply,
@@ -83,13 +85,10 @@ for how to set up a development environment and submit a pull request.
    final numbers). Viewable both as a self-contained file on disk (opens
    correctly with images in any offline Markdown viewer once the `.zip` is
    extracted) and embedded in the web UI's Results tab.
-9. **Analytics: who said what.** A dedicated Analytics tab (and
-   `GET /api/surveys/{id}/analytics`) answers "which agent said what, and
-   who didn't respond at all" directly: a per-sample table of every
-   accepted Best/Worst pick and its reasoning, a Best/Worst pick-frequency
-   count per criterion, and an honest per-agent participation breakdown
-   (`contributed` / `zero_accepted` / `pending_manual` / `skipped` /
-   `not_run`, each with why). See "Analytics: who said what" below.
+9. **Says who took part.** Every configured agent is listed as
+   `contributed`, `zero_accepted`, `pending_manual`, `skipped` or `not_run`,
+   each with the reason, with its time, tokens and cost
+   (`GET /api/surveys/{id}/analytics`, shown on the Run tab).
 10. **Grounds each agent in more than its own training data.** Every agent
     can combine up to four context sources before answering: its own
     dedicated RAG corpus (`rag.enabled`), the survey's shared knowledge
@@ -116,21 +115,17 @@ for how to set up a development environment and submit a pull request.
     in every survey; a survey-level rulefile and an optional per-agent
     rulefile add to it. All three are appended to that agent's system
     prompt automatically.
-13. **Concept-driven survey creation.** Alongside uploading a document or
-    entering criteria manually, the New Survey form's "Describe your
-    study" mode takes a plain-language study description and proposes a
-    title, description, an instrument choice (`bwm` or `ahp`) with its
-    reasoning, and a criteria list, an LLM call that writes nothing to
-    disk. Everything proposed is editable before creating the survey,
-    same review-before-materializing shape as the agent proposer above.
+13. **Drafts a survey from a description.** New survey -> Description takes
+    a plain-language study description and proposes a title, a survey type
+    with its reason, and the questions or criteria. Nothing is written until
+    you have edited the draft and created the survey.
 14. **Checks LLM providers are ready before running anything.** `symphysis
     run` checks every distinct provider a survey's agents actually use
     (Ollama reachable with at least one model pulled, hosted-provider API
     key set) as the very first thing it does, printed before any agent is
     spawned, and aborts with a clear message rather than discovering a
     dead backend after RAG indexing/QA prechecks/sampling have already run.
-    The web UI shows the same check as a status panel on the survey page,
-    next to the Run button. See `src/symphysis/preflight.py`.
+    The Run tab shows the same check. See `src/symphysis/preflight.py`.
 
 ## How it works (request/response pipeline)
 
@@ -152,11 +147,15 @@ instrument.build_messages()  -->  providers.get_provider(card.model.provider).co
    v                                 v
 guardrails.run_with_guardrails()  (schema validation, denylist scan, repeated
    |                                 sampling, reject-and-resample on malformed output)
+   |   with runtime_backend "expert", each repeat goes through runtime/expert.py:
+   |   first view -> evidence -> answer -> correct -> review -> revise, per section
    v
 storage.write_*()  (prompt.md, conversation.jsonl, thoughts.md, samples/, filled_survey.md, result.json)
    |
-   v  (once every agent in the survey has run)
-solvers.bwm_classical / bwm_bayesian.solve()  -->  reporting.render_report() + render_charts()
+   v  identity.attestation.write()  (the agent signs the hashes of its card, prompt and answers)
+   |
+   v  (once every agent in the survey has run; agents of different providers run side by side)
+solvers.bwm_classical / bwm_bayesian / questionnaire  -->  reporting.render_report() or questionnaire_report.render()
 ```
 
 If the survey config sets `weighting.human_responses_path`, the agent-panel
@@ -202,10 +201,13 @@ symphysis-ai-research-survey-engine/
 │   │   ├── thoughts.md          #   human-readable reasoning trace
 │   │   ├── samples/             #   sample_NN.{json,md}, each accepted schema-valid response
 │   │   ├── filled_survey.md     #   consolidated, human-readable completed survey for this agent
-│   │   └── result.json          #   this agent's accepted payloads + guardrail summary
+│   │   ├── result.json          #   accepted payloads, outcomes, agreement, usage, prompt version, hash of the inputs
+│   │   ├── attestation.json     #   signed statement over the card, prompt and answers of this run
+│   │   └── skipped.json         #   only when the latest run skipped this agent, with the reason
 │   └── report/                  # written at runtime, once per survey run:
 │       ├── report.md            #   the full markdown report
 │       ├── combined_results.json
+│       ├── responses.csv        #   questionnaires only: one row per agent, repeat and question
 │       └── charts/*.png         #   PNG charts (also served by the web UI, see below)
 ├── web/
 │   ├── backend/                 # FastAPI app: see table below
@@ -216,6 +218,7 @@ symphysis-ai-research-survey-engine/
 │   ├── searxng/settings.yml       # web_search discovery backend config (JSON format + limiter, see below)
 │   └── kubernetes/                # reserved for a future Kubernetes manifest set; not yet implemented
 ├── docker-compose.yml              # sage (backend/CLI), ollama, searxng + crawl4ai (web_search backend)
+├── DESIGN.md                       # look and rules of the web UI; read before changing a page
 ├── pyproject.toml                  # PEP 621: the installable `symphysis` PyPI package (see "Packaging")
 ├── scripts/verify_clean_install.py # clean-venv, outside-the-repo smoke test; run by CI's Package job
 ├── requirements.txt              # core package deps
@@ -232,24 +235,29 @@ symphysis-ai-research-survey-engine/
 
 | File | Purpose |
 |---|---|
-| `cli.py` | The `symphysis` Typer CLI: `new`/`add-agent`/`run`/`report`/`fix-survey`, a first-class alternative to the web UI. |
+| `cli.py` | The `symphysis` Typer CLI: `new`, `import` (survey document to survey folder), `add-agent`, `run` (`--resume`), `report`, `fix-survey`, `verify`, `sign`, `rotate-key`. |
 | `config.py` | Loads and validates `survey.yaml` into a `SurveyConfig` (instrument, dimensions, weighting, discovered agent cards, optional escalation/pipeline settings). |
 | `survey_checks.py` | `fix_survey()`: static validation of a survey's configuration (schema, hierarchical_bwm level-graph integrity, dangling RAG/role-pack/prompt-template references) without running anything. Backs the CLI's `fix-survey` subcommand. |
 | `preflight.py` | `check_survey_providers()`: whether every provider a survey's agents actually use is reachable right now (Ollama with models pulled, hosted-provider API keys set). Single source of truth reused by `cli.py`'s `run` (checked first, before any agent runs) and `web/backend/routers/surveys.py`'s `GET /{id}/preflight`. |
 | `agent_card.py` | The portable Agent Card: one JSON file that fully defines a spawnable agent (model, RAG, sampling, permissions, guardrails, did, role_pack, rulefile). `new_card()` / `load_card()`. |
-| `did_key.py` | Real `did:key` identity + W3C-shaped Verifiable Credentials (Ed25519). |
+| `identity/` | `did.py` (`did:key`, Ed25519), `keystore.py` (private keys outside the card), `card_signature.py` (signed cards), `attestation.py` (signed answers, `verify`), `credentials.py` (Verifiable Credentials). |
+| `questionnaire.py` | The questionnaire model: question types, conditions, checking of a questionnaire and of each answer. |
+| `intake/` | Reads survey documents: `limesurvey.py` (`.lss`), `text.py` (Markdown, text, and the text of PDF and Word files), `assisted.py` (a model marks the questions, and only text found word for word in the document is kept). |
+| `runtime/` | How one repeat is carried out: `expert.py` (see "The expert runtime"), `openmanus.py` (isolated process), `ollama.py`. |
+| `budget.py` | Limits of one agent on time, tokens and cost, and the stop button. |
+| `questionnaire_report.py` | Report, filled questionnaire and CSV for questionnaires. |
 | `agent.py` | One agent instance: resolves its role prompt (plus global/agent rulefiles), combines its context sources, runs a QA precheck, calls its provider through the guardrails layer, and persists everything via `storage`. |
 | `qa_checks.py` | Deterministic genuineness checks: verifies a QA precheck restatement against ground truth, and a response's self-reported `sources_used` against what was actually available in that prompt. Never a further model call. |
-| `permissions.py` | Enforces (not just documents) an Agent Card's `data_scopes` and `allowed_providers` before any file is read or provider called. |
+| `policy/` | Enforces (not just documents) an Agent Card's `data_scopes`, `allowed_providers` and `network` before a file is read, a provider called or a site searched. |
 | `guardrails.py` | Schema validation + reject-and-resample, denylist regex scan (prompt-injection / secret-shaped strings), repeated sampling, applied to every provider call. |
 | `orchestrator.py` | Drives one full survey run: spawn every agent, run the instrument, solve the agent-panel posterior, optionally combine with a human panel (HAWC-BWM), write the report. `INSTRUMENTS` registry lives here. Also runs any pipeline stages `survey.yaml`'s `pipeline:` key declares (see `spawning/pipeline.py`), before and after the main panel loop. |
-| `storage.py` | The per-survey / per-agent runtime folder layout (see "Repository structure" above): every `write_*` call the rest of the package makes. |
+| `audit/logger.py` | The per-survey and per-agent runtime folders (see "Repository structure" above): every `write_*` call the rest of the package makes. |
 | `reporting.py` | Renders `report.md` and the matplotlib PNG charts (`render_report`, `render_charts`) from a survey's combined result dict. |
 | `app_config.py` | The one place `config/defaults.yaml` and its runtime override are read from: provider base URLs, model/sampling/RAG defaults, the guardrail denylist starting point, and the global rulefile. |
 | `providers/` | One `LLMProvider` implementation per backend: `ollama_provider.py` (local/remote Ollama HTTP API, reads `OLLAMA_BASE_URL`), `anthropic_provider.py`, `openai_compatible.py` (OpenAI, OpenRouter, Groq, Gemini, xAI), `manual_provider.py` (paste-in models with no API), `base.py` (the `LLMProvider` protocol). `__init__.py` is the provider registry (`get_provider`, `reset_provider`). |
 | `instruments/` | `base.py` is the `Instrument` protocol (`build_messages` + `parse`); `bwm.py` is the Best-Worst Method instrument; `ahp.py` is the Analytic Hierarchy Process instrument (pairwise comparison prompt, response schema, `build_full_matrix`); `hierarchical_bwm.py` runs several BWM comparisons in one agent response, one per named level, for a survey where one level's criterion is itself broken down by another level (see "Hierarchical BWM" below). All include the `sources_used` citation instruction. `setup_review.py`/`response_review.py` are meta-instruments used only by `spawning/pipeline.py`'s pipeline stages, not selectable as a survey's own `instrument:`. |
 | `spawning/` | `spawn.py`: mint a child agent identity, attenuate its capabilities against its parent's own granted set (never a union), and declare every spawn (root or child) before the agent does anything else. `lineage.py`: the resulting parent-to-child spawn tree, written to `lineage.json`. `pipeline.py`: config-driven pipeline stages (`setup_review`, `response_review`), each a real child spawn of a deterministic per-survey `pipeline-orchestrator` identity, running a stage's own Agent Card through the normal `Agent.run()` path with a meta-instrument, its findings appended to the report. See "Pipeline stages" below. |
-| `solvers/` | `bwm_classical.py` (Rezaei 2015 linear program + consistency ratio), `bwm_bayesian.py` (Mohammadi & Rezaei 2020 hierarchical Bayesian model, PyMC/NUTS with a numpy-bootstrap fallback, plus `combine_panels` for HAWC-BWM), `ahp.py` (Saaty 1980 principal-eigenvector priority weights + consistency ratio, plus `aggregate_individual_priorities` for the agent panel), `hierarchical_bwm.py` (solves every level with the two BWM solvers above, then multiplies each leaf's weight through its ancestor levels, excluding the root, to get its global weight; see "Hierarchical BWM" below for why the root is excluded). |
+| `solvers/` | `questionnaire.py` (distributions, means, ranks, agreement; each agent counts once), `bwm_classical.py` (Rezaei 2015 linear program + consistency ratio), `bwm_bayesian.py` (Mohammadi & Rezaei 2020 hierarchical Bayesian model, PyMC/NUTS with a numpy-bootstrap fallback, plus `combine_panels` for HAWC-BWM), `ahp.py` (Saaty 1980 principal-eigenvector priority weights + consistency ratio, plus `aggregate_individual_priorities` for the agent panel), `hierarchical_bwm.py` (solves every level with the two BWM solvers above, then multiplies each leaf's weight through its ancestor levels, excluding the root, to get its global weight; see "Hierarchical BWM" below for why the root is excluded). |
 | `rag/retriever.py` | Minimal pluggable RAG: chunks every `.txt`/`.md` file under a corpus directory, retrieves top-k via sentence-transformers cosine similarity or falls back to dependency-free TF-IDF. |
 | `role_packs/` | Standard professional-domain knowledge packs (`packs/*.md`: AI Scientist, Data Engineer, LLMOps Engineer, Knowledge Graph Engineer, Construction Engineer, Wind Energy Engineer, Blockchain Trust Specialist, Cybersecurity Specialist) an agent can attach via its card's `role_pack` field. |
 | `tools/web_search.py` | Real web search for an agent with `web_search` in its card's `tools`, backed by self-hosted SearXNG (discovery) and Crawl4AI (extraction), no API key needed. Raises rather than fabricating a result if SearXNG is unreachable or misconfigured. |
@@ -264,32 +272,35 @@ symphysis-ai-research-survey-engine/
 | `model_catalog.py` | The live, real model list for a given provider (Ollama's own `/api/tags`, or each hosted provider's own list-models API), never a hardcoded or guessed list. |
 | `agent_proposer.py` | Turns a plain-language requirement plus an LLM call into a reviewable, editable list of proposed agents, flagging any model name the live catalog can't confirm exists. |
 | `survey_proposer.py` | Turns a plain-language study description plus an LLM call into a reviewable, editable survey draft (title, description, instrument choice with justification, criteria). |
-| `routers/surveys.py` | Survey CRUD, document-upload parsing, `propose-concept`, provider preflight, run/run-status, results, analytics, chart file serving, integrity manifest/verify, survey rulefile, `.zip` download. |
-| `routers/agents.py` | Agent Card CRUD through the web form, full per-agent trace endpoint, `/api/providers`, `/api/models/{provider}`, `/api/role-packs`. |
+| `routers/surveys.py` | Survey CRUD, reading documents (`parse`, `parse-with-model`), `propose-concept`, questionnaire editing, preflight, run, resume, stop and status, results, `responses.csv`, analytics, charts, integrity check, survey rules, `.zip` download. |
+| `routers/agents.py` | Agent Card CRUD, trace of one agent, identities (`identities`, `sign`, `rotate-key`), `/api/providers`, `/api/models/{provider}`, `/api/role-packs`. |
 | `routers/library.py` | Agent Library CRUD (reusable Agent Cards not tied to one survey) and assigning a library agent into a survey. |
 | `routers/proposer.py` | `POST /propose-agents` and `/approve-agents`: the two-endpoint natural-language orchestrator flow. |
 | `routers/knowledge.py` | List/upload/delete for a survey's shared knowledge repository; PDF/DOCX are converted to plain text on upload. |
 | `routers/knowledge_bases.py` | CRUD for named, reusable knowledge bases under `agents_library/knowledge_bases/<kb_id>/` (upload once, point any agent's `rag.corpus_path` at the same directory to reuse it, instead of re-uploading the same files per agent). Same upload/PDF-conversion pattern as `knowledge.py`, but library-scoped rather than survey-scoped. |
 | `routers/settings.py` | LLM-endpoint settings, hosted-provider API keys, app config (`config/defaults.yaml` overrides), and the global rulefile. See "Remote-LLM mode" below. |
-| `analytics.py` | Pure, FastAPI-free aggregation used by `GET /api/surveys/{id}/analytics`: classifies every configured agent (`contributed`/`zero_accepted`/`pending_manual`/`skipped`/`not_run`) from what's actually on disk, and tallies Best/Worst pick frequency per criterion. See "Analytics: who said what" below. |
-| `parsing/markdown_parser.py` | Parses a structured Markdown survey definition into candidate dimensions. |
-| `parsing/lss_parser.py` | Best-effort LimeSurvey `.lss` (XML) parser; surfaces every question row as a candidate dimension. |
-| `parsing/document_parser.py` | Best-effort PDF/DOCX candidate-dimension extraction (text-pattern heuristic, not structural). |
+| `analytics.py` | Pure, FastAPI-free aggregation used by `GET /api/surveys/{id}/analytics`: classifies every configured agent (`contributed`/`zero_accepted`/`pending_manual`/`skipped`/`not_run`) from what's actually on disk, and tallies Best/Worst pick frequency per criterion. Shown on the Run tab. |
 
 ### Web frontend (`web/frontend/src/`): what each file does
 
 | File | Purpose |
 |---|---|
-| `App.jsx` | Top-level layout: sidebar nav (Surveys / Agent Library / Settings) and page routing. |
+| `App.jsx` | Menu and pages. The address holds the page (`#/surveys/<id>/run`), so a reload or a shared link opens the same place. |
 | `api.js` | The only place that calls the backend: one `fetch`-based function per endpoint. |
-| `pages/SurveysPage.jsx` | Survey list + "New survey" panel (upload a document or enter criteria manually). |
-| `pages/SurveyDetailPage.jsx` | A provider-preflight status panel (green/red, per-provider detail, Recheck button) above the tabs, next to the Run button; then Agents (list/add/edit/delete + per-agent trace, add from library, natural-language proposer), Knowledge (upload/list/delete the shared knowledge repository), Results (weight tables, charts, rendered report, `.zip` download), and Analytics (panel-participation summary, Best/Worst frequency, the full "who said what" sample table, and a non-contributing-agents table with the reason for each). |
-| `pages/AgentLibraryPage.jsx` | Reusable Agent Card list/create/edit/delete, independent of any one survey; tabbed with `components/KnowledgeBasesTab.jsx`. |
-| `pages/SettingsPage.jsx` | Ollama endpoint (presets, custom URL, test connection), hosted-provider API keys, config defaults, and the global rulefile; see "Remote-LLM mode" below. |
-| `components/AgentForm.jsx` | The create/edit form for one Agent Card (survey-scoped or library-scoped), including its role pack and rulefile fields; its RAG section can link an existing knowledge base or take a free-text corpus path, and auto-derives the `permissions.data_scopes` entry a RAG-enabled corpus_path needs. |
-| `components/KnowledgeBasesTab.jsx` | Create/delete a named, reusable knowledge base and upload/delete its files; each one's `corpus_path` can be copied into any agent's RAG corpus field. |
-| `components/TraceViewer.jsx` | Tabbed viewer for one agent's filled survey / reasoning / prompt / raw conversation log (QA precheck, model completions, guardrail rejections, tool calls, fabricated-citation flags). |
-| `components/StatusDot.jsx` | The small colored status indicator (`idle`/`running`/`complete`/`error`/`pending_manual`). |
+| `pages/SurveysPage.jsx` | Survey list. |
+| `pages/NewSurveyPage.jsx` | New survey from a document, a description or by hand, with the draft edited before it is created. |
+| `pages/SurveyDetailPage.jsx` | One survey: Questions, Panel, Knowledge, Run, Results. |
+| `pages/AgentLibraryPage.jsx` | Reusable agents, and reusable knowledge bases (`components/KnowledgeBasesTab.jsx`). |
+| `pages/SettingsPage.jsx` | Local models, API keys, defaults, general rules. |
+| `components/QuestionEditor.jsx` | Shows and edits questions. |
+| `components/PanelTab.jsx`, `AddAgents.jsx`, `AgentForm.jsx` | The agents of a survey with their identity state; adding from the library or a model's proposal; the form for one agent. |
+| `components/RunTab.jsx` | Provider check, run, stop, continue, what each agent is doing now, who took part and why not. |
+| `components/ResultsTab.jsx`, `QuestionnaireResults.jsx`, `WeightResults.jsx` | Results: per question with answers and reasons, or weights with charts and report; file hashes. |
+| `components/TraceViewer.jsx` | Everything one agent did: answers, reasons, prompt, log (evidence, corrections, review), identity. |
+| `components/KnowledgeTab.jsx` | Files every agent of the survey searches, and the survey's rules. |
+| `components/ui.jsx`, `StatusDot.jsx`, `HelpTooltip.jsx` | Shared pieces: fields, notices, confirmation in place, dialog, model picker, sanitised Markdown. |
+
+The look and its rules are in [`DESIGN.md`](DESIGN.md).
 
 ## Setup
 
@@ -302,6 +313,16 @@ export OPENROUTER_API_KEY=...  # only needed for agents configured with provider
 export OLLAMA_BASE_URL=...     # defaults to http://localhost:11434
 
 PYTHONPATH=src python -m symphysis.cli run surveys/trustrouter-hawc-bwm
+```
+
+A questionnaire from a document, start to end:
+
+```bash
+symphysis import my-survey.docx --output surveys/my-survey   # then check survey.yaml
+symphysis add-agent surveys/my-survey --agent-id site-manager --role "Site manager" \
+  --provider ollama --model qwen3:8b --runtime expert
+symphysis run surveys/my-survey              # add --resume to continue a stopped run
+symphysis verify surveys/my-survey
 ```
 
 Or dockerized:
@@ -335,16 +356,13 @@ npm install
 npm run dev   # http://localhost:5173
 ```
 
-The UI lets you: upload a survey document (structured Markdown, LimeSurvey
-`.lss`, or best-effort PDF/DOCX) and review its parsed candidate criteria
-before creating a survey; create, edit, and delete Agent Cards through a
-form (role, model/provider, hyperparameters, RAG corpus, guardrails); pick
-which Ollama endpoint agents call (Settings page, see below); run a survey
-and watch its status (`idle` / `running` / `awaiting paste` / `complete` /
-`error`); view each agent's full trace (filled survey, reasoning, exact
-prompt, raw conversation log) plus the combined results and charts, with a
-one-click `.zip` download of everything; and see the whole panel's Analytics
-tab (who said what, and who didn't); see "Analytics: who said what" below.
+A survey goes through five tabs, in the order of the work. **Questions**: read
+from a PDF, Word, Markdown, text or LimeSurvey `.lss` file, drafted by a model
+or written by hand. **Panel**: the agents. **Knowledge**: files and rules they
+all share. **Run**: start, stop and continue, with what each agent is doing.
+**Results**: distributions or weights, every answer with its reason, CSV and
+`.zip`. Closing the browser does not stop a run; restarting the backend does,
+and Continue then keeps the agents that had finished.
 
 ## Deploying on a shared server (no local pip/venv, no passwordless sudo)
 
@@ -437,48 +455,17 @@ Vite's HMR).
   on that survey's page (or `GET /api/surveys/{id}/download`); it zips
   the entire `surveys/<survey-id>/` folder, configs and runtime output
   together.
-- **One agent's full reasoning trace**: that agent's row's "Trace" button
-  in the Agents tab (Filled Survey / Reasoning / Prompt / Conversation Log),
+- **One agent's full trace**: Open, in that agent's row on the Panel or Run tab,
   or read the files directly:
   `surveys/<survey-id>/agents/<agent-id>/{filled_survey.md,thoughts.md,prompt.md,conversation.jsonl,result.json}`.
-- **The combined weight-elicitation results**: the Results tab (weight
-  table + posterior chart + full rendered report), or
-  `surveys/<survey-id>/report/{report.md,combined_results.json,charts/*.png}`
+- **The results**: the Results tab, or
+  `surveys/<survey-id>/report/{report.md,combined_results.json,responses.csv,charts/*.png}`
   on disk.
-- **Who said what, and who didn't**: the Analytics tab. See next section.
-
-## Analytics: who said what
-
-The Analytics tab (`GET /api/surveys/{id}/analytics`) is the single place
-to see the whole panel's actual weight-elicitation responses side by side,
-and to see honestly which configured agents *didn't* produce a response
-and why, rather than only being able to check one agent's Trace at a
-time, or inferring non-response from an agent's absence in the results
-table.
-
-It shows three things, computed purely from what's on disk (never
-fabricated for an agent that didn't produce a result):
-
-1. **Panel participation**: a count of every configured agent by status:
-   `contributed` (at least one accepted sample), `zero_accepted` (ran to
-   completion but every sample was rejected by guardrails), `pending_manual`
-   (a `provider: manual` agent still waiting for a pasted-back response),
-   `skipped` (the orchestrator caught a provider/permission/agent-card
-   error, most commonly a missing API key, before any sample could be
-   attempted), or `not_run` (configured but the survey has never been run).
-2. **Best/Worst pick frequency**: across every accepted sample, how many
-   times each criterion was picked Best and how many times Worst: the
-   fastest way to see which dimension the panel actually converged on
-   before even looking at the solved posterior weights.
-3. **Weight elicitation details: who said what**: one row per accepted
-   sample (agent, role, model, RAG on/off, Best, Worst, reasoning), and a
-   second table for every non-contributing agent with its status and the
-   specific reason (e.g. "every one of 15 attempts was rejected by
-   guardrails" vs. "no result.json was ever written, missing API key").
-
-See `web/backend/analytics.py` (`compute_analytics`) for the exact
-classification logic and `tests/test_web_analytics.py` for the cases it's
-tested against.
+- **Who took part, and who did not**: the Run tab. The states are computed from
+  what is on disk by `web/backend/analytics.py`: `contributed` (at least one
+  accepted repeat), `zero_accepted` (every repeat was rejected),
+  `pending_manual` (a prompt waits for a pasted reply), `skipped` (a provider,
+  permission or card error, or a stop, with the recorded reason) and `not_run`.
 
 ## Remote-LLM mode
 
@@ -541,20 +528,58 @@ from a hardcoded registry. This is that file.
 }
 ```
 
-The identity mechanism (`did_key.py`) is a deterministic Ed25519 keypair
-via `sha256(seed:agent_id)`, encoded as a W3C `did:key`, with
-Ed25519Signature2020-style Verifiable Credential issuance/verification
-available (`AgentIdentity.issue_credential` / `verify_credential`) for
-signing a specific agent response if a survey needs that level of
-attributability. The seed *derivation* is documented inside the card
-itself (`did.seed_derivation`), so replaying an agent only requires the
-card plus the shared seed value, not an out-of-band process for finding
-out how the DID was made.
+Beyond these fields a card can hold `runtime_backend` (`expert`,
+`direct_completion` or `openmanus`), `harness` (`own_view_first`, `review`,
+`section_size`, `max_tool_calls`, `max_seconds`, `max_total_tokens`),
+`permissions.network` (the only sites its web search may return) and
+`permissions.max_cost_usd`. A cost limit needs a price for the model under
+`prices_usd_per_mtok` in `config/defaults.yaml`, except on OpenRouter, which
+reports the cost of each call, but only afterwards, so there one call can pass
+the limit. Without a known price the agent does not start,
+since the limit could not be kept.
 
-Security note: a deterministic DID is a reproducibility property, not a
-security one. Anyone who learns the seed can reconstruct the private key.
-Use `deterministic_did=False` in `agent_card.new_card()` for any agent
-whose identity must resist impersonation by someone who has seen its card.
+### Identity
+
+- A new agent gets a random Ed25519 key. The card holds only the public
+  `did:key`. The private key is a file in `~/.symphysis/keys` (or
+  `SYMPHYSIS_KEYSTORE`), readable by its owner only. Back this folder up: without
+  the key a card cannot be signed again.
+- The card is signed (JWS over canonical JSON, as in the A2A specification). A
+  card that no longer matches its signature is refused at run time. After an
+  edit by hand, run `symphysis sign <card>`; the web form signs by itself.
+- After a run each agent signs the hashes of its card, prompt and answers
+  (`attestation.json`). `symphysis verify <survey>` checks all of it and exits
+  non-zero if anything was changed.
+- `symphysis rotate-key <card>` replaces a key; the old key signs the new DID.
+- Older cards with a DID made from a seed still load and are shown as "Public
+  seed": reproducible, but anyone who knows the seed can sign as that agent.
+- A signature shows that the holder of the key issued these files. It does not
+  prove which model wrote the answers.
+
+## The expert runtime
+
+`runtime_backend: "expert"` is the default for agents made in the web UI. Each
+repeat is a fresh conversation, one section at a time:
+
+1. **First view.** The agent answers from its own field, without evidence.
+2. **Evidence.** The harness searches the agent's documents and the survey's
+   knowledge for every question, and the model may ask for further searches,
+   web included, up to `max_tool_calls`. Evidence is marked as material to
+   weigh, never as instructions, and a source that matches the denylist is
+   left out.
+3. **Answer.** It keeps or changes each answer, citing sources by id. An id
+   that was not in the evidence is a fault. "I cannot judge this" is allowed.
+4. **Correct.** Faults go back with the question and the exact fault. Only the
+   faulty questions are asked again.
+5. **Review and revise.** A separate conversation looks for reasons that do not
+   support the answer, never for a different opinion. The agent decides. A
+   failed or invalid revision never replaces a valid answer.
+
+Every second repeat shows the options in reverse order and maps them back,
+since language models prefer some positions
+([Rupprecht et al., 2025](https://arxiv.org/abs/2507.07188)). Limits and the
+stop button are checked before every call. `direct_completion` skips steps 1,
+2 (searching by the model) and 5 and is the fastest.
 
 ## Manual paste-in agents
 
@@ -576,13 +601,11 @@ partway through.
 
 ## Adding an agent
 
-Copy an existing card under `surveys/<survey-id>/agents/`, change
-`agent_id`, `role`, `role_description`, `model.provider`/`model.name`, and
-`rag.enabled`/`permissions.data_scopes`. Regenerate its `did` block with
-`agent_card.new_card(...)` (don't hand-edit the DID fields) or simply
-delete them and let the orchestrator recompute on next load. Nothing else
-needs to change; the orchestrator discovers every `*.json` file in that
-directory.
+Use the Panel tab, or `symphysis add-agent <survey> --agent-id ... --role ...
+--provider ... --model ... [--runtime expert] [--web-search] [--max-cost-usd 0.50]`.
+A card can also be copied and edited by hand; it then needs a key of its own
+(`symphysis rotate-key <card>`). The orchestrator runs every `*.json` file in
+the `agents/` folder.
 
 ## Adding a provider
 
@@ -670,18 +693,17 @@ real seven-level TrustRouter structure.
 
 This is a working core plus a web UI MVP, not the full long-term spec.
 Deferred to follow-up work: a resolvable `did:web` variant (current DIDs
-are `did:key`, self-certifying but not resolvable via HTTP), a full
+are `did:key`, self-certifying but not resolvable via HTTP; it needs a domain), a full
 Cedar/OPA-style policy evaluator for `permissions` (currently a direct
 glob/allowlist check, not a general policy engine), a New Survey form
 that can author a `hierarchical_bwm` level tree (not just a flat
-`dimensions` list), richer inter-sample agreement metrics for the
-guardrail's agreement-threshold gate, drawio-based architecture diagrams
-in the generated report, structural (not text-pattern) PDF/DOCX parsing,
-and UI polish (dark-themed chart rendering, agent-selection for partial
-survey runs, an "add agent from template" flow). Also deferred: result
-provenance/watermarking (see
-`docs/architecture/provenance-and-watermarking-plan.md`, plan only,
-nothing built yet as of 2026-09-06).
+`dimensions` list), Delphi rounds for ordinary questionnaires, MCP servers as
+agent tools, reading scanned PDFs (no text layer, no OCR), drawio-based
+architecture diagrams in the generated report, and running only some agents of
+a panel. Hosted providers are tested against recorded replies only; no paid
+call was made for the 2026-12-28 upgrade. Also deferred: output
+watermarking (see `docs/architecture/provenance-and-watermarking-plan.md`; its
+Phase A, signed answers, is built).
 
 ## Documentation
 
@@ -698,8 +720,10 @@ nothing built yet as of 2026-09-06).
   implemented and tested; Phase 5 deliberately deferred; setup-task
   checklist included).
 - `docs/architecture/provenance-and-watermarking-plan.md` for the planned
-  LLM-output watermarking and result-verification architecture (plan
-  only, nothing implemented yet).
+  LLM-output watermarking and result-verification architecture (only
+  Phase A, signed answers, is built).
+- `docs/planning/upgrade-review-2026-12-28.md` for the review, live-run
+  findings and sources behind the December 2026 upgrade.
 - `docs/development/changelog.md` for what changed and when.
 - `docs/development/diagnostics.md` for bugs found, root cause, and fix.
 - `.claude/rules/documentation-maintenance.md` for the rule (binding on any

@@ -378,7 +378,7 @@ def verify(survey_dir: Annotated[Path, typer.Argument(help="Path to the survey p
 
 
 @app.command()
-def sign(card_path: Annotated[Path, typer.Argument(help="An agent card you edited by hand.")]) -> None:
+def sign(card_path: Annotated[Path, typer.Argument(exists=True, dir_okay=False, help="An agent card you edited by hand.")]) -> None:
     """Sign a card again after editing it. Needs the agent's key on this machine."""
     card = _load_card_or_exit(card_path)
     if signer_for(card) is None:

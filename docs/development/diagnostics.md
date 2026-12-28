@@ -4,6 +4,20 @@ Bugs found, their root cause, and the fix. Kept separate from
 `changelog.md` (which tracks what changed) so root causes stay easy to find
 later.
 
+## Faults found during the upgrade of 2026-12-28
+
+| Found by | Fault | Root cause | Fix |
+|---|---|---|---|
+| Uploading a PDF as knowledge | Always failed | `routers/knowledge.py` imported `.parsing`, which never existed under `routers/` | Uses `symphysis.intake.document_text` |
+| Opening `...llama3.1-8b...` in the web UI | 400, though the survey is listed | The id check allowed no dot | Dots allowed after the first character; `..`, slashes and leading dots still refused |
+| Editing an agent in the web form | Runtime, model options and precheck went back to defaults | The endpoint rebuilt the card from the form alone | Fields that were not sent keep their value |
+| Reading the web code | A model's Markdown could run script in the page | `marked` output inserted without cleaning | DOMPurify in one shared component |
+| Second run of a panel | An agent skipped this time still counted through its old answers | Only `result.json` was looked at | `skipped.json` marks the latest run |
+| Stop button in the browser test | A stopped agent was listed as "rejected by guardrails" | An empty result looked the same as a refused one | Reported as stopped |
+| Option editor in the browser test | Options of an uploaded survey were blank | The upload sent plain strings, the saved survey codes with labels | The upload sends codes too |
+| Word file with automatic numbering | Questions ran together | Word stores the numbers in the style, not in the text | Numbering rebuilt from the document's definitions |
+| `symphysis sign <folder>` | Traceback | A folder was read as a card | Refused with a plain message |
+
 ## Every deploy failed from 2026-11-17: Tailscale auth key expired; backend down since the veritas reboot
 
 **Found:** 2026-12-12, CI/CD history. Every run on `main` from 2026-11-17 to 2026-12-12 ended red (29 failed, 6 cancelled by a newer push), while

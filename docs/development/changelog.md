@@ -4,6 +4,29 @@ All notable changes to Symphysis (formerly SAGE, formerly agentic-survey-tool). 
 are tracked separately in `diagnostics.md`.
 
 
+## 2026-12-28: Questionnaires, Expert Runtime, Signed Identities, New Web Interface
+
+Findings, live runs and sources in `docs/planning/upgrade-review-2026-12-28.md`.
+
+- **Questionnaires.** New instrument `questionnaire`: single, multi, scale, matrix, rank, number and text questions with
+  sections and conditions. Report, filled questionnaire and `responses.csv`. Options reversed in every second repeat.
+- **Survey documents.** `symphysis import` and the web upload read PDF, Word, Markdown, text and LimeSurvey `.lss`. Optional
+  reading by a model, which can only mark text found in the document. Replaces `web/backend/parsing/`; the answer of
+  `POST /api/surveys/parse` changed shape.
+- **Expert runtime** (`runtime_backend: "expert"`, default for new agents in the web UI): own view first, evidence, answer,
+  correction, separate review. Tool calling for Ollama, OpenAI-compatible providers and Anthropic.
+- **Limits enforced:** time, tokens, cost, websites, agreement threshold. Default `max_tokens` raised to 4096.
+- **Speed and recovery:** one queue per provider (`concurrency` in `config/defaults.yaml`), `run --resume`, stop button,
+  search index built once per knowledge folder.
+- **Identity:** random keys in a key store, signed cards, signed answers, `symphysis verify`, `sign`, `rotate-key`. Older
+  seed-based cards still load. A signed card that was edited by hand is refused until it is signed again.
+- **Web interface rebuilt** after `DESIGN.md`: Questions, Panel, Knowledge, Run and Results per survey, question editor,
+  live activity, stop and continue, results per question, identity view, addresses that survive a reload, fonts served by
+  the app, confirmation in place of browser dialogs.
+- **Prompts** written for each question type and task, with a version in every questionnaire result. Older cards keep their
+  prompt.
+
+
 ## 2026-12-12: CI/CD Deploy Sign-In and Node 24 Actions
 
 - Deploy job signs in to Tailscale by the first configured route: OIDC trust credential (repository variables

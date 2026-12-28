@@ -6,6 +6,26 @@ don't need re-litigating in a future session.
 
 ---
 
+## 2026-12-28: Large upgrade (questionnaires, expert runtime, identity, web interface)
+
+Asked: use the awesome-design-md skill, recheck the UI, read the enhancement plans, review the software, research similar
+tools, write a detailed TODO and complete it. Surveys from PDF, Word, Markdown, text and LimeSurvey, answered by different
+agents on local models and OpenRouter-type APIs, with context, tools, guardrails, error correction, better prompts, speed,
+a harness that works like a real expert, better DIDs and a better UI.
+
+Done: everything in sections A to H of `docs/TODO.md` except `did:web`. Summary in the changelog entry of 2026-12-28,
+faults in `diagnostics.md`, evidence and sources in `docs/planning/upgrade-review-2026-12-28.md`.
+
+Found: small models anchor on any number in the evidence, even when it measures something else. Better wording did not
+help; answering before seeing the evidence did in part (9 of 12 repeats kept their own estimate). Two agents with different
+models at once made the local server slower (416 s against 222 s), since it reloads the model at every call. One small
+survey, so an indication only.
+
+Open: a paid check on OpenRouter (needs a key), the domain for `did:web`, the same panel on larger models, and L1 to L8 in
+`docs/TODO.md`. The Tailscale deploy sign-in of 2026-12-12 still waits for its credential.
+
+---
+
 ## 2026-09-06: Pipeline stages, setup-review and response-review as real child spawns
 
 Asked: whether to bring in an external agent-orchestration framework

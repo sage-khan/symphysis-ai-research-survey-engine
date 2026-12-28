@@ -15,7 +15,13 @@ The project has no `DESIGN.md` yet.
    sidebar is now a bar on top with the three entries in a row, the version line is hidden, the page padding drops to
    16 px and wide tables scroll inside their panel.
 
-## Found, left for a decision
+## Status after the rebuild of the same day
+
+The pages were rebuilt after the new `DESIGN.md`. Points 1 to 7 below are settled: prose in IBM Plex Sans at 15 px, sentence
+case, faint text colour removed, version line removed, `DESIGN.md` written, `SurveyDetailPage.jsx` split up. Checked with
+screenshots of every page at 1360 and 390 px: no sideways scrolling and no console errors.
+
+## Found, left for a decision (as written before the rebuild)
 
 1. **Everything is monospace at 12 to 13.5 px**, help paragraphs included (the Ollama and API-key explanations run to
    five lines). Mono suits IDs, model names and numbers; running text reads better in a proportional face at 14 to

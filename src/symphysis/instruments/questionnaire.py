@@ -15,7 +15,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from .. import questionnaire as qn
 from .base import InstrumentResult
 
-PROMPT_VERSION = "questionnaire/2026-12-28.3"
+PROMPT_VERSION = "questionnaire/2026-12-28.4"  # raise it with every change to a prompt here or in runtime/expert.py
 
 _HOW_TO: Dict[str, str] = {
     "single": 'single: pick the one option that fits best. "answer" is its code, for example "A2".',

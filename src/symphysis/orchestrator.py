@@ -21,7 +21,7 @@ from .instruments.bwm import BWMInstrument
 from .instruments.bwm_delphi import BWMDelphiInstrument
 from .instruments.choice_grid import ChoiceGridInstrument
 from .instruments.hierarchical_bwm import HierarchicalBWMInstrument
-from .instruments.questionnaire import QuestionnaireInstrument
+from .instruments.questionnaire import PROMPT_VERSION, QuestionnaireInstrument
 from .identity import attestation
 from .policy.authorization import PermissionError_
 from .providers.base import ProviderError
@@ -180,6 +180,8 @@ def _inputs_key(survey: SurveyConfig, card_path: Path) -> str:
         if path.is_file():
             h.update(path.name.encode() + path.read_bytes())
     h.update(app_config.load_global_rulefile().encode())
+    if survey.instrument == "questionnaire":
+        h.update(PROMPT_VERSION.encode())
     return h.hexdigest()
 
 
@@ -271,7 +273,7 @@ def run_survey(
         agent_dir = storage.agent_dir(card.agent_id)
         (agent_dir / SKIPPED_FILENAME).unlink(missing_ok=True)
         result = json.loads((agent_dir / "result.json").read_text(encoding="utf-8"))
-        (agent_dir / "result.json").write_text(json.dumps({**result, "inputs_sha256": key}, indent=2), encoding="utf-8")
+        (agent_dir / "result.json").write_text(json.dumps({**result, "inputs_sha256": key, "prompt_version": PROMPT_VERSION if survey.instrument == "questionnaire" else None}, indent=2), encoding="utf-8")
         attestation.write(agent_dir, survey.id, json.loads(card_path.read_text(encoding="utf-8")), signer_for(card))
         storage.notify(card.agent_id, "waiting for a person" if run.pending_manual else "done",
                        f"{len(run.accepted)} of {card.sampling.repeats} repeats accepted")

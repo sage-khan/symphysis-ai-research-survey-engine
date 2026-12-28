@@ -164,7 +164,7 @@ export default function AgentForm({ surveyId, scope = "survey", existing, onSave
         <legend>Limits</legend>
         <div className="grid-3">
           <Num label="Cost, USD" optional min={0.01} step={0.01} value={form.permissions.max_cost_usd} onChange={(v) => set("permissions.max_cost_usd", v)}
-            hint="The agent stops at this sum. Providers other than OpenRouter need their price in Settings." />
+            hint="The agent stops at this sum. Hosted providers other than OpenRouter need a price in config/defaults.yaml first." />
           {expert && <Num label="Time, minutes" optional min={1} value={form.harness.max_seconds && form.harness.max_seconds / 60} onChange={(v) => set("harness.max_seconds", v && v * 60)} hint="For all repeats together." />}
           <Num label="Tokens" optional min={1000} value={form.harness.max_total_tokens} onChange={(v) => set("harness.max_total_tokens", v)} hint="For all repeats together." />
         </div>
