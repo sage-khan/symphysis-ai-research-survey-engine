@@ -1,1 +1,6 @@
 __pycache__/
+
+# run outputs and vendored code: they made graph.json 15 times larger (2026-12-28)
+surveys/
+vendor/
+*.bak*
